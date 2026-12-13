@@ -1,0 +1,23 @@
+{
+  "tables": 16,
+  "table_numeric_values_by_label": {
+    "fresh": 78,
+    "paired": 42,
+    "link": 27,
+    "pathtruth": 72,
+    "timing": 64,
+    "gc": 60,
+    "finalnmse": 54,
+    "finalci": 66,
+    "finalprofile": 64,
+    "finalrob": 72,
+    "ablate": 40,
+    "robust": 48,
+    "var": 24,
+    "ici": 41,
+    "field": 31,
+    "past": 7
+  },
+  "numeric_values_checked": 790,
+  "mismatches": []
+}

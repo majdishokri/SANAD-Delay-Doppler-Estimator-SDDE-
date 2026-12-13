@@ -1,0 +1,37 @@
+{
+  "source_hashes_verified": 16,
+  "manifest_fingerprints_verified": 27,
+  "offgrid_development_records": 48,
+  "offgrid_selection": {
+    "paths": 20,
+    "doppler_limit": 0.102,
+    "steps": 4,
+    "damping": 0.01
+  },
+  "offgrid_score_db": -31.149103556444892,
+  "guard_dev_records": 192,
+  "guard_selected": {
+    "guard_sigma": 16.0,
+    "guard_fraction": 0.005
+  },
+  "guard_eligible": 9,
+  "calibration_dev_records": 384,
+  "calibration_scales": {
+    "1.64561182e-01": [
+      13.83995334401774,
+      9.655240153655788
+    ],
+    "1.64561179e-02": [
+      76.45150831309896,
+      9.811547132294374
+    ]
+  },
+  "unique_test_input_hashes": 1902,
+  "guard_clean_exact_stat_batches": 128,
+  "graph_exact_stat_and_parity_batches": 1134,
+  "all_group_intervals_and_goodput_recomputed": true,
+  "profile_rounds": 24,
+  "profile_total_calls": 4884,
+  "profile_min_power_coverage": 0.9837351829224559,
+  "profile_max_power_coverage": 0.9986076085112886
+}

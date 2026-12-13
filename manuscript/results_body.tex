@@ -1,0 +1,337 @@
+\section{Experimental Protocol}
+\subsection{Terrestrial Link and Baselines}
+The completed corrected experiment uses the pinned Sionna 2.1.0 implementation, PyTorch 2.11.0+cu128, single precision, 4$\times$4 receive UPA, four transmit streams, 14 OFDM symbols, 624 effective subcarriers, 15 kHz subcarrier spacing, 44-sample CP, pilot indices 2 and 11, and a 2.6 GHz carrier. The UMi configuration records \texttt{spec\_version=19.2} against TR 38.901 \cite{3gpp38901}. Pathloss and shadowing are disabled; results use normalized small-scale propagation, not full cell coverage or link-budget inference. Frequency responses are applied per symbol (diagonal OFDM channel); ICI and ISI are omitted here. The separate waveform stress test explicitly includes time variation within the symbol. The noise variance follows Sionna's \texttt{ebnodb2no} convention, with modulation, code rate and grid overhead; $E_b/N_0$ is not measured pilot SNR. The default SDDE uses 20 paths, oversampling eight, margin 12, normalized Doppler limit 0.102, three refinements and three covariance iterations, ridge $10^{-6}$ and Huber relaxation 0.75. The estimator does not train neural weights; choice of hyperparameters is distinct from training-free inference.
+
+RKHS-A and RKHS-L use the pinned inference implementation of Delfeld \emph{et al.} \cite{delfeld2025}: 19 sparse iterations, 15 debiasing iterations, rank four, default regularization 58.3 and step 1.57. RKHS-L interpolates in time; RKHS-A averages in time. Other algorithms in the original publication, including the learned extension, are not evaluated. Native Sionna LS uses linear interpolation; separable frequency--time--space LMMSE uses development-only covariances from 128 four-realization batches per speed (seeds 810000--810127). LMMSE processes one realization at a time within a batch to avoid GPU allocation failure; this is a particular implementation, not a general lower bound on LMMSE cost. Small-grid native versus microbatch channel/variance errors on GPU are at most $2.98\times10^{-7}$/0; complete-grid native equality is not directly tested. DFT-LS fits integer delay support with ridge regularization and linear time interpolation. Grid SOMP uses 5 Doppler hypotheses, the same oversampled support and path budget, and ridge refits; it is not an exhaustive comparison to all off-grid approaches.
+\subsection{Pairing, Aggregation and Audit}
+The earlier sealed follow-up evaluates six combinations: speeds 3, 30 and 60 km/h and $E_b/N_0=5,15$ dB. Seven seed groups (bases 910000--970000), 27 batches of four realizations each per group, give 756 per condition (4536 condition instances). Thirteen methods share the grids, channel truth, noise and bits within each batch; input fingerprints are checked against mutation. Development and historical test seeds are separate. With $e_i=\|\hat H_i-H_i\|_F^2$ and $h_i=\|H_i\|_F^2$, pooled NMSE is
+\begin{equation}E=10\log_{10}\frac{\sum_i e_i}{\sum_i h_i}.\end{equation}
+Positive gain $\Delta=E_{\rm competitor}-E_{\rm C}$ favors SDDE-C. Percentile intervals resample paired batches; additional sensitivity treats seven seed groups as resampling units. Intervals are nominal and exploratory, without multiplicity correction. BLER uses 9072 decoded blocks per condition; BER uses decoded bit counts. Goodput is a coded spectral-efficiency proxy $(1-\mathrm{BLER})\eta_{\max}$, not measured network throughput.
+
+Independent verification checks 78 accuracy rows, 672 reliability rows, seven source hashes, and re-reduces raw timing and power samples for all 156 profiling rounds. The earlier independent audit checked 2525 historical batches, 21 manifests and four measured-pilot files. Earlier paired intervals are read from the sealed runner's summaries (per-batch sufficient statistics were not independently re-reduced here); channel generation and GPU inference are not rerun by the audit.
+
+\section{Earlier Sealed Terrestrial Results}
+\subsection{Accuracy and Baselines}
+\begin{table*}[t]
+\centering
+\caption{Earlier paired NMSE (dB), 756 realizations per condition; more negative is better.}
+\label{tab:fresh}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{2}{c}{3 km/h} & \multicolumn{2}{c}{30 km/h} & \multicolumn{2}{c}{60 km/h}\\ Method & 5 dB & 15 dB & 5 dB & 15 dB & 5 dB & 15 dB\\\midrule
+SDDE-C & -29.71 & -37.21 & -28.98 & -35.23 & -27.87 & -32.74\\
+SDDE-F & -29.71 & -37.20 & -28.95 & -35.23 & -27.85 & -32.74\\
+SDDE-C12 & -29.67 & -36.93 & -28.88 & -34.92 & -27.83 & -32.63\\
+RKHS-A & -29.15 & -36.05 & -20.59 & -20.91 & -14.88 & -15.11\\
+RKHS-L & -27.75 & -35.80 & -28.15 & -35.51 & -27.35 & -32.13\\
+RKHS-L tuned & -27.91 & -36.21 & -28.32 & -35.89 & -27.49 & -32.30\\
+LS linear & -17.87 & -27.61 & -17.93 & -27.54 & -17.77 & -26.76\\
+LMMSE & -24.21 & -31.65 & -23.56 & -30.36 & -23.06 & -29.93\\
+DFT-LS & -18.74 & -23.02 & -18.78 & -22.68 & -18.29 & -21.81\\
+Grid SOMP & -27.77 & -34.44 & -25.60 & -31.10 & -25.01 & -29.91\\
+Grid SOMP tuned & -27.78 & -34.90 & -25.66 & -30.73 & -25.35 & -30.28\\
+SDDE-C no covariance & -29.71 & -37.21 & -28.97 & -35.23 & -27.87 & -32.74\\
+SDDE-C Euclidean & -29.71 & -37.21 & -28.98 & -35.23 & -27.87 & -32.74\\
+\bottomrule
+\end{tabular}
+\end{table*}
+\begin{table*}[t]
+\centering
+\caption{Paired SDDE-C NMSE gain (dB) over development-tuned RKHS-L. Both intervals are nominal 95\% intervals; no multiplicity adjustment.}
+\label{tab:paired}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{rrrll}
+\toprule
+km/h & dB & Gain & Batch CI & Group CI\\\midrule
+3 & 5 & +1.80 & [+1.39, +2.29] & [+1.39, +2.26]\\
+3 & 15 & +1.00 & [+0.28, +1.66] & [+0.29, +1.73]\\
+30 & 5 & +0.66 & [+0.51, +0.87] & [+0.52, +0.85]\\
+30 & 15 & -0.66 & [-1.37, -0.02] & [-1.13, -0.16]\\
+60 & 5 & +0.38 & [+0.11, +0.62] & [+0.15, +0.61]\\
+60 & 15 & +0.44 & [-0.13, +0.96] & [+0.20, +0.68]\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+SDDE-C improves upon LS by 5.98--11.85 dB, separable LMMSE by 2.81--5.56 dB, and the tested tuned grid SOMP by 1.93--4.51 dB across all six conditions. It attains five of six better NMSE point estimates against tuned RKHS-L (Table~\ref{tab:paired}); four batch intervals favor C, one favors RKHS-L (30 km/h/15 dB), and at 60/15 the batch interval straddles zero while the group interval excludes zero. Superiority over time-aware RKHS is not uniform. At 60/15, against default RKHS-L the gain is 0.61 dB [0.05, 1.12]. Against RKHS-A the gain is 17.63 dB [17.09,18.16], with BLER 0.2866\% versus 28.5163\% and a 39.5\% higher coded-goodput proxy. At low speed RKHS-A remains competitive. Frozen versus corrected NMSE changes by at most 0.035 dB; disabling or replacing geometric covariance filtering changes NMSE by less than 0.007 dB. The numerical correction is necessary for covariance consistency, not evidence that covariance geometry drives accuracy.
+\begin{table}[t]
+\centering
+\caption{Earlier link metrics, 60 km/h and 15 dB; 9072 blocks per method.}
+\label{tab:link}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrr}
+\toprule
+Method & BLER (\%) & BER (\%) & Goodput (bit/s/Hz)\\\midrule
+SDDE-C & 0.287 & 0.0392 & 8.205\\
+SDDE-C12 & 0.298 & 0.0404 & 8.204\\
+RKHS-A & 28.516 & 2.9789 & 5.882\\
+RKHS-L & 0.320 & 0.0458 & 8.202\\
+RKHS-L tuned & 0.320 & 0.0460 & 8.202\\
+LS linear & 0.838 & 0.1025 & 8.160\\
+LMMSE & 0.728 & 0.0978 & 8.169\\
+DFT-LS & 1.411 & 0.1604 & 8.112\\
+Grid SOMP tuned & 0.650 & 0.0819 & 8.175\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Controlled Continuous-Parameter Baseline and Path Truth}
+To distinguish integration effects from established off-grid refinement, an independent comparator performs direct jointly gridded SOMP with ridge refits, then three bounded Gauss--Newton steps using the exact augmented residual derivative of $[\mathrm{vec}(R),\sqrt{\rho}\mathrm{vec}(C)]$ from the differentiated normal equations. This contrasts with the approximate SDDE Jacobian; it does not use SDDE fractional interpolation, phase pursuit, spatial shrinkage, residual reconstruction or gated fallback. Full, half and quarter steps are tested against the exact ridge-profiled objective. The tested damping is 0.01; there is no test tuning.
+A controlled CPU experiment (PyTorch 2.7.1, complex64) uses one stream, four receive antennas, $N=128$, $M=64$, two paths, seven target epochs evenly spaced between the pilots, CP 12, and pilot SNR 5, 15 or 30 dB. Delays differ by 0.2, 1 or 4 samples; normalized Dopplers have opposite signs independently drawn from $[0.02,0.08]$ in magnitude. Complex Gaussian path coefficients represent arbitrary spatial vectors; the second path has 0.75 amplitude scaling. Each of nine settings uses 64 matched realizations (576 total). The SDDE candidate core is executed eagerly on CPU with post-refinement parameter recording, not CUDA capture. All methods share pilot samples, path budget, search limits, noise and target truth. A Hungarian assignment admits matches within 0.5 sample and 0.025 cycles per pilot gap; recall and conditional matched RMSE do not conflate path recovery with channel NMSE.
+\begin{table*}[t]
+\centering
+\caption{Controlled sparse-path comparison (64 trials per setting). Pooled channel NMSE (dB) and path recall (\%); no measured path ground truth.}
+\label{tab:pathtruth}
+\footnotesize\setlength{\tabcolsep}{5pt}
+\begin{tabular}{rrrrrrrr}
+\toprule
+& & \multicolumn{3}{c}{NMSE (dB)} & \multicolumn{3}{c}{Path recall (\%)}\\
+Separation (samples)& SNR (dB)&SDDE&Grid SOMP&Off-grid SOMP&SDDE&Grid SOMP&Off-grid SOMP\\\midrule
+0.2 & 5 & -21.71 & -17.36 & -22.01 & 60.2 & 22.7 & 66.4\\
+0.2 & 15 & -32.66 & -18.41 & -32.36 & 98.4 & 21.1 & 96.1\\
+0.2 & 30 & -47.07 & -19.64 & -42.98 & 100.0 & 25.8 & 99.2\\
+1.0 & 5 & -22.27 & -17.55 & -22.26 & 98.4 & 82.8 & 98.4\\
+1.0 & 15 & -32.34 & -18.36 & -32.34 & 100.0 & 90.6 & 100.0\\
+1.0 & 30 & -47.51 & -19.19 & -47.51 & 100.0 & 89.1 & 100.0\\
+4.0 & 5 & -22.11 & -18.91 & -22.10 & 100.0 & 80.5 & 100.0\\
+4.0 & 15 & -32.25 & -20.44 & -32.25 & 100.0 & 92.2 & 100.0\\
+4.0 & 30 & -47.61 & -21.49 & -47.61 & 100.0 & 98.4 & 100.0\\
+\bottomrule
+\end{tabular}
+\end{table*}
+Table~\ref{tab:pathtruth} shows the two continuous approaches are essentially tied for the wider separations, while both improve on the coarse grid. At 0.2 sample and 5 dB, SDDE recall is 60.2\%, versus 66.4\% for the off-grid reference; their NMSEs are $-21.71$ and $-22.01$ dB. At the highest SNR and closest spacing, SDDE achieves $-47.07$ dB versus $-42.98$ dB, but this is particular to this simulated sparse cohort. Complete precision, matched delay/Doppler RMSE and per-realization records are in the supplement. The controlled study supports the importance of continuous refinement and demonstrates that SDDE is not universally superior to an exact variable-projection competitor. Full matched off-grid coded-link evaluation in normalized UMi is reported in the final confirmation (Table~\ref{tab:finalnmse}).
+
+\subsection{Development Tuning}
+Each of three families (SDDE-C, RKHS-L and grid SOMP) receives 12 development candidates scored on four conditions, 64 realizations per condition (256 per candidate), with separate development seeds starting at 880000. Selected configurations are 12 paths for SDDE-C12; RKHS-L regularization 58.3 and 30/20 sparse/debias iterations rather than 19/15; and SOMP 24 paths with normalized Doppler bound 0.15. The two latter winners use upper searched iteration or path/window limits. Equal candidate counts do not imply exhaustive search, equal computational budgets or global optimality. SDDE-C12 is faster at the cost of 0.04--0.31 dB worse fresh NMSE than C in all six point estimates. Its advantage over tuned RKHS-L is positive in five of six point estimates (range $-0.97$ to $+1.76$ dB); direct intervals for that pair are not reported. Default C remains the main accuracy estimator.
+
+\subsection{Batch-Dependent Execution and Energy}
+The sealed L4 estimator-only experiment uses 16 pre-generated input grids for each batch size, identical within a comparison, three randomized rounds of at least 100 timed calls and 10 s. Reported latency statistics are medians of per-round quantiles; peak allocated memory includes the process's allocated estimator tensors, not all physical VRAM. Sampled board power is integrated over timed calls and divided by realization count (minimum coverage 98.37\%); it includes idle/system board overhead and excludes host energy and decoding. Table~\ref{tab:timing} distinguishes default and tuned configurations in the earlier profiling cohort. Full p50/p95/p99, reserved memory and power samples for all 13 methods and four batch sizes are in the supplement.
+\begin{table*}[t]
+\centering
+\caption{Earlier isolated L4 profiling: latency, allocated memory, sampled board energy per realization and throughput ratio. C is default or 12-path SDDE-C; L is corresponding RKHS-L.}
+\label{tab:timing}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+& & \multicolumn{2}{c}{p50 (ms/batch)} & \multicolumn{2}{c}{MiB} & \multicolumn{2}{c}{J/realization} &\\ Setting & B & C & L & C & L & C & L & L/C\\\midrule
+Default & 1 & 73.99 & 31.72 & 65.4 & 242.9 & 2.768 & 2.231 & 0.43\\
+Default & 2 & 93.31 & 73.60 & 137.4 & 431.1 & 1.827 & 2.595 & 0.79\\
+Default & 4 & 93.71 & 324.14 & 262.6 & 807.4 & 0.988 & 5.819 & 3.46\\
+Default & 8 & 83.87 & 752.96 & 513.1 & 1560.0 & 0.529 & 6.766 & 8.98\\
+Tuned & 1 & 52.62 & 44.12 & 59.6 & 242.9 & 1.999 & 3.106 & 0.84\\
+Tuned & 2 & 65.79 & 103.09 & 137.4 & 431.1 & 1.302 & 3.638 & 1.57\\
+Tuned & 4 & 66.48 & 464.84 & 262.6 & 807.4 & 0.702 & 8.344 & 6.99\\
+Tuned & 8 & 69.14 & 1084.31 & 513.0 & 1560.0 & 0.416 & 9.749 & 15.68\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Default C is 2.33 times slower at batch one and consumes 24.1\% more board energy per realization than default L despite 73.1\% lower allocated memory. At batch four it is 3.46 times faster, with 67.5\% less memory and 83.0\% less energy; at batch eight the throughput ratio is 8.98. Tuned C12 gains higher throughput at large batch sizes but is 19.3\% slower than tuned L at batch one. This is not an intrinsic speed law: the C batch-eight median is below its batch-four median, and batch-eight round medians range from 83.02 to 102.01 ms. Input composition, branch activity, clocks and launch amortization can change the result. In single-call traces the default RKHS-L CUDA self time rises from 21.80 ms at batch one to 298.19 ms at batch four; multiplication and FFT kernels grow markedly and command-buffer-full events appear. These are diagnostic observations, not causal attribution or additive independent costs.
+
+\subsection{Completed Batch-One Latency Optimization}
+An earlier L4 fresh-process selection experiment compares the corrected reference, RKHS-L and four SDDE implementation candidates at B=1 and 4. Each of three rounds per method uses a matched set of eight distinct grids, 100 warmed timed calls, output-replay and mutation checks. All 36 timed trials pass eligibility. The CPU audit passes 62 comparisons; the GPU logs contain 192 strict per-input and 48 additional six-condition output-parity comparisons, all passing (240 total, not 240 independent channels). The graph-plus-conditional candidate SDDE-GC is the lowest observed median on both sizes. It retains the configured path budget and estimator math on the tested inputs.
+\begin{table*}[t]
+\centering
+\caption{Separate latency-only L4 experiment: median of round quantiles; 100 calls per trial, three rounds. All passed parity eligibility.}
+\label{tab:gc}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{rlrrrr}
+\toprule
+B & Method & p50 (ms) & p95 (ms) & p99 (ms) & Alloc. (MiB)\\\midrule
+1 & SDDE-C & 74.97 & 76.34 & 80.78 & 57.2\\
+1 & RKHS-L & 31.61 & 32.93 & 34.61 & 240.1\\
+1 & Candidate eager & 75.47 & 76.81 & 79.18 & 53.7\\
+1 & Conditional & 72.06 & 75.78 & 85.65 & 53.7\\
+1 & Graph & 29.21 & 29.99 & 32.16 & 62.0\\
+1 & SDDE-GC & 28.12 & 30.27 & 32.61 & 62.0\\
+4 & SDDE-C & 74.78 & 77.10 & 84.96 & 194.7\\
+4 & RKHS-L & 323.65 & 323.88 & 323.96 & 776.7\\
+4 & Candidate eager & 77.63 & 80.90 & 85.82 & 180.1\\
+4 & Conditional & 74.27 & 77.11 & 81.49 & 180.1\\
+4 & Graph & 32.45 & 33.43 & 33.80 & 188.9\\
+4 & SDDE-GC & 32.33 & 33.17 & 33.47 & 188.9\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+At B=1 SDDE-GC reaches 28.12 ms versus 74.97 ms for C and 31.61 ms for L (median paired speed ratios 2.70 and 1.12), with 74.2\% less allocated memory than L. At B=4, 32.33 ms versus 323.65 ms gives a 10.01 paired speed ratio and 75.7\% less memory. The graph allocates more memory than the uncaptured candidate. The graph-only result (29.21 ms at B=1) suggests pursuit launch amortization is important on this stack. Capture/setup is excluded in this earlier selection experiment; the subsequent final confirmation explicitly measures these quantities on a distinct cohort. No energy figure from the previous implementation is transferred to GC. Even 28.12 ms is above a 1 ms reference slot duration, without synchronization/decoding or deadline validation.
+\input{final_confirmation.tex}
+\section{Historical Benchmark Context}
+Separate archived SDDE-F complete-link batch-four measurements (including channel generation and decoding) were 194.76 vs 441.90 ms (RKHS-L), 405.5 vs 793.4 MiB, and 2.714 vs 7.871 J/realization, or 2.27 times faster, 48.9\% less memory and 65.5\% less sampled board energy. The archived two-thread CPU medians are 4638.96 vs 19826.61 ms/batch (4.27 times). These historical observations are not isolated estimator metrics or corrected experiments; absolute numbers cannot be interchanged with Table~\ref{tab:timing}. The archived independently seeded 128-realization speed sweep (0--90 km/h) and Eb/N0 curves remain in the evidence package. At 90 km/h/15 dB F scores $-28.52$ versus $-27.32$ dB for RKHS-L, while at zero speed RKHS-A is better ($-37.45$ versus $-36.75$). The 2.6-to-3.5 GHz UMi frequency transfer gains 17.11 and 1.54 dB over RKHS-A/L at 60/15. The archive's misleading UMa filename is not an UMa experiment. The original robustness/Mach diagonal stress is numerically finite but at 500 km/h/20 dB BLER is 0.982; at Mach 1--5 minimum BLER exceeds 0.994. These results do not establish uncompensated high-speed operation.
+\section{Ablation, Convergence and Reliability}
+\begin{table}[t]
+\centering
+\caption{SDDE-C gain over each ablation (dB), 128 shared realizations per condition. Positive favors retaining component.}
+\label{tab:ablate}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}
+\toprule
+&\multicolumn{2}{c}{3 km/h}&\multicolumn{2}{c}{60 km/h}\\ Ablation & 5 dB & 15 dB & 5 dB & 15 dB\\\midrule
+No refinement & 1.447 & 1.002 & 1.328 & -0.241\\
+No covariance & 0.000 & 0.000 & 0.007 & 0.001\\
+Euclidean mean & 0.000 & 0.000 & 0.001 & 0.000\\
+No UPA & 0.107 & 0.035 & 0.078 & -0.035\\
+Fixed damping 0.1 & -0.041 & -0.069 & -0.104 & -0.336\\
+Zero adaptive damping & 0.034 & 0.061 & 0.087 & -0.404\\
+Huber $\alpha=1$ & 0.000 & 0.000 & 0.000 & 0.000\\
+No fallback & 0.052 & 0.811 & 0.031 & 0.375\\
+No adaptive variance & 0.000 & 0.000 & 0.000 & 0.000\\
+No power pooling & 0.000 & 0.000 & -0.003 & -0.002\\
+\bottomrule
+\end{tabular}
+\end{table}
+The earlier corrected ablation (128 realizations per condition) establishes benefits of fractional refinement particularly at 5 dB, but not independent accuracy benefits of the geometric covariance mean or relaxation. Covariance removal changes NMSE by at most 0.0075 dB; the Euclidean variant is similarly close. In that earlier isolated profile, no-cov p50 is 72.50/73.65 ms at B=1/4, about 7.45/8.67\% lower than SDDE-C; it is an explicitly distinct lightweight candidate, not the primary corrected receiver. Fixed damping 0.1 gives better NMSE point estimates in all four ablation conditions. No adaptive variance leaves the channel estimate unchanged. The fallback and the relaxation are different: removing the entire fallback causes occasional deterioration (up to 0.811 dB in the corrected ablation, intervals touch zero); at 15 dB BLER increases from 0.195\% to 0.456\% in 1,536 decoded blocks. Changing $\alpha=0.75$ to 1 gives no accuracy or decoded improvement. Archived removal results are preserved separately.
+
+The 128 batch-mean Gauss--Newton traces are nonincreasing under the acceptance test; mean terminal/initial residual ratios are 0.981, 0.964, 0.955 and 0.892 across 3/5, 3/15, 60/5, 60/15. Karcher final/first update residual ratios are 0.060--0.096. These are finite-iteration diagnostics, not a convergence theorem for the changing-support estimator. Huber activates in 2/32 batches per condition (mean gated stream fraction 0.391\%); $\alpha=1$ gives smaller terminal weight residual than 0.75 in all eight matched activations. At 60/15 about 16.4\% of active paths approach the Doppler boundary. These diagnostics motivate narrower claims about local refinement and observability.
+
+
+\subsection{Earlier Impairment and Variance Reliability}
+The sealed reliability study uses 128 shared base realizations for each of four speed/Eb/N0 combinations (3,60 km/h and 5,15 dB), reusing them under six pilot-only impairments (3072 condition instances, 1536 decoded blocks per condition). Impairments are clean, 1\% impulses at amplitude scale $5\sqrt{N_0}$, 5\% impulses at $10\sqrt{N_0}$, a random contiguous one-eighth-frequency pilot burst at $10\sqrt{N_0}$, per-element/epoch pilot phase perturbation (10 degree RMS), and pilot-only amplitude/phase mismatch (0.5 dB and 5 degree RMS constant over the two epochs). They are controlled perturbations, not captured RF faults. Four independent clean development conditions fit one variance multiplier per method; multipliers are frozen, including 2.04046 for C, 71.4158 for RKHS-L and a clipped 100 for RKHS-A. Raw and scaled variants are decoded on the same fresh channels. Scaling changes the decoder's uncertainty input, not channel estimates.
+\begin{table*}[t]
+\centering
+\caption{Pilot-only impairment: SDDE-C versus no-fallback BLER (\%), shown as C / no fallback. 1536 blocks per condition.}
+\label{tab:robust}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrr}
+\toprule
+Impairment & 3/5 & 3/15 & 60/5 & 60/15\\\midrule
+Clean & 4.17/4.17 & 0.20/0.39 & 7.16/7.16 & 0.20/0.20\\
+1\% impulses & 4.23/4.23 & 0.20/0.39 & 7.03/7.03 & 0.20/0.20\\
+5\% impulses & 52.47/22.20 & 5.14/1.63 & 52.67/26.11 & 3.71/0.65\\
+Pilot burst & 71.16/57.03 & 11.59/5.86 & 73.96/59.24 & 12.04/5.34\\
+Pilot phase & 16.28/16.28 & 16.93/17.12 & 18.49/18.49 & 14.39/14.39\\
+Pilot array mismatch & 8.20/8.20 & 3.71/4.10 & 10.87/10.87 & 4.10/4.10\\
+\bottomrule
+\end{tabular}
+\end{table*}
+\begin{table*}[t]
+\centering
+\caption{Clean variance-to-MSE ratios and BLER before/after fixed development scaling. Ratio one is aggregate calibration only.}
+\label{tab:var}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{rrrrrr}
+\toprule
+km/h & dB & Raw ratio & Scaled & Raw BLER (\%) & Scaled\\\midrule
+3 & 5 & 0.802 & 1.637 & 4.167 & 4.167\\
+3 & 15 & 0.606 & 1.236 & 0.195 & 0.195\\
+60 & 5 & 0.465 & 0.948 & 7.161 & 7.096\\
+60 & 15 & 0.233 & 0.475 & 0.195 & 0.195\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The full C receiver has lower NMSE point estimates than default RKHS-L on these 24 tested settings, but severe pilot corruption exposes degradation. Removing the fallback improves NMSE by 4.24--4.53 dB under 5\% impulses and 4.13--4.24 dB under bursts; it also reduces BLER (Table~\ref{tab:robust}). In contrast, removing it hurts clean 3 km/h/15 dB NMSE by about 0.94 dB. The regression gate helps particular clean cases but is harmful under severe impairments studied. Changing Huber relaxation to one gives essentially identical NMSE across 24 conditions; relaxation itself is not an established benefit. Neither a fixed-point convergence guarantee nor general robustness is supported.
+
+The unscaled C clean variance-to-MSE ratios are 0.80, 0.61, 0.47 and 0.23 (Table~\ref{tab:var}). Development scaling overestimates some and still underestimates others. Under 5\% impulse corruption scaled BLER falls in four cases; under burst corruption it increases in three cases with nominal intervals excluding zero, and the fourth interval includes zero. Complex-Gaussian negative log likelihood is not uniformly improved; severe bursts may produce enormous scores because the proxy approaches its numerical floor. Neither scaling nor the existing proxy is a general calibration solution. All 672 raw/scaled rows, including BER, BLER, NMSE, variance ratios, likelihood and reliability-bin sufficient statistics, are in the supplement; paired intervals are in the JSON summaries.
+\section{Sample-Wise OFDM With Actual ICI}
+A separate completed controlled waveform experiment generates within-symbol time variation before the FFT (including CP). The idealized three-path channel has fractional delays within a 12-sample CP, four receive elements, one transmit stream, QPSK, 128 tones at 15 kHz, 14 symbols, 2.6 GHz carrier, and $E_s/N_0=20$ dB. Each condition uses 48 paired synthetic trials. The diagonal truth is the exact same-subcarrier coefficient of the actual time-varying channel, with ICI energy reported separately. This is neither a calibrated aeronautical channel nor a measured Mach recording. Baselines include integer-delay ridge DFT-LS and joint on-grid delay-Doppler simultaneous OMP (same pilot data, bounded support and path budget), plus RKHS-L. All reported BERs are uncoded one-tap detector results; the perfect-diagonal oracle isolates remaining ICI/noise.
+\begin{table*}[t]
+\centering
+\caption{Synthetic waveform stress test: 48 paired synthetic trials per speed, $E_s/N_0=20$ dB. True diagonal-channel NMSE (dB), ICI-to-diagonal power ratio (dB), and uncoded SDDE-C BER.}
+\label{tab:ici}
+\begin{tabular}{rrrrrrrr}
+\toprule
+Speed (km/h)&SDDE-F&SDDE-C&RKHS-L&DFT-LS&Grid SOMP&ICI ratio&BER (\%)\\\midrule
+0&-31.94&-31.94&-24.55&-19.31&-28.88&$-\infty^{a}$&0.00\\
+60&-32.04&-32.04&-24.39&-18.91&-26.48&-40.47&0.00\\
+120&-26.40&-26.41&-21.92&-17.59&-24.33&-34.45&0.00\\
+500&-4.35&-4.35&-4.37&-4.74&-4.35&-22.05&11.08\\
+1234.8 (Mach 1)&0.34&0.34&0.28&0.02&0.34&-14.17&31.61\\
+6174 (Mach 5)&3.05&3.06&3.57&2.69&2.93&-0.27&45.05\\
+\bottomrule
+\multicolumn{8}{l}{\footnotesize $^{a}$ No time-induced ICI at zero speed; the numerical report floors its ratio at $-300$ dB.}\\
+\end{tabular}
+\end{table*}
+At moderate speeds SDDE-C performs well in this specific sparse waveform model; the 60 km/h NMSE advantage over RKHS-L is 7.66 dB. This comparison is not the principal 3GPP link benchmark and is sensitive to the selected geometry and sparse model. At 500 km/h BER is already 11.08\%. At Mach 5 even perfect diagonal knowledge incurs 14.22\% uncoded BER; SDDE-C incurs 45.05\%. Thus residual phase evolution and ICI create distinct failure modes. The simulation does not establish useful uncompensated Mach operation. At 60 km/h an additional 1 kHz residual CFO raises SDDE-C uncoded BER to 37.08\%, while perfect diagonal knowledge gives zero observed errors. These controlled results identify sensitivity to phase ambiguity before ICI dominates; zero observed errors do not establish zero BER. Mach labels assume 343 m/s local sound speed and do not apply to orbital vacuum. Additional conditions and a static-within-symbol control are archived.
+\section{Measured Satellite Waveform Evaluation}
+\subsection{Data, Protocol and Metric}
+We use the public Ku-band Starlink downlink data and predictable pilot replicas announced by Qin \emph{et al.} \cite{qin2026}. The raw archive (SHA-256 in the evidence bundle) contains 12.5 million complex IQ samples at 250 MS/s (0.05 s) and seven complete tagged frames (250--256) from STARLINK-31848. The recorded carrier center is 12.075117 GHz; estimated coarse carrier-frequency offset (CFO) spans approximately $-174$ to $-170$ kHz. After shared acquisition, frequency correction, resampling and FFT, known synchronization and edge pilot symbols provide observable ratios. A historical two-line element (TLE) from SatChecker \cite{tledata}, with mean motion of 15.40699 rev/day, gives an approximate mean orbital speed of 7.644 km/s (27,518 km/h), not the observed radial velocity. The source metadata's fractional-shift-derived equivalent radial speed is about 4.16--4.57 km/s and may include oscillator offset. The archive is one observation, not 12.5 million independent channel examples.
+
+The archived SDDE-F \texttt{DelayDopplerCore} is instantiated with SISO-compatible two-epoch periodic pilot grids (wideband SSS and narrowband edge). Spatial filtering and the full MIMO receiver fallback are not evaluated. All methods receive the same pilot observations and noise proxy, and only withheld known-pilot values are scored. Define $z_j=y_j/x_j$ on known transmitted nonzero pilot $x_j$; with $\mathcal T$ the withheld pilot index set,
+\begin{equation}
+ E_{\rm pilot}=10\log_{10}\frac{\sum_{j\in\mathcal T}|\hat z_j-z_j|^2}{\sum_{j\in\mathcal T}|z_j|^2}.
+\end{equation}
+This includes measurement noise, synchronization and residual ICI; it is not a ground-truth channel NMSE. Both pilot endpoints are available to the interpolators, so the experiment is offline interpolation, not causal tracking. No artificial noise is added.
+
+We further use the source's 5.416 GB file of 1009 receiver-equalized soft-symbol frames (chronologically separated into 209 development and 800 test frames). These are \emph{already equalized}; the target is residual known-symbol prediction, not a new raw-channel estimate. SSS uses 400 disjoint test pairs (713,600 hidden values); edge interpolation uses 160,000 windows (1,280,000 hidden values). These are repeated measurements within one pass, not independent field replications. Empirical affine LMMSE moments and alternative RKHS regularization are fitted only on the development frames. The edge development grid selects RKHS scale 5 (from 0.5, 1, 5, 15, 58.3); wideband chooses 58.3. Forty chronological 20-frame blocks are resampled 2,000 times for paired percentile intervals, which quantify within-pass variability, not cross-pass uncertainty.
+\subsection{Raw IQ and Receiver-Processed Results}
+\begin{table*}[t]
+\centering
+\caption{Measured held-out pilot prediction error (dB). More negative is better. Raw and processed trials are related and are not repetitions of the same metric or independent field validations.}
+\label{tab:field}
+\begin{tabular}{lrrrr}
+\toprule
+& Raw SSS & Raw edge & Processed SSS & Processed edge\\
+Method & 10,704 values & 11,200 values & 713,600 values & 1,280,000 values\\\midrule
+SDDE core &\textbf{-14.28}&-12.12&-13.95&-11.90\\
+RKHS-A (default)&-11.47&0.00&-14.15&0.00\\
+RKHS-L (default)&-13.98&0.00&\textbf{-14.18}&0.00\\
+RKHS-L (alternative scale)&---&$-10.86^{a}$&\textbf{-14.18}&$-11.41^{b}$\\
+LS linear&-13.02&-11.86&-12.34&-11.60\\
+LS flat&-8.79&\textbf{-12.63}&-13.44&-12.47\\
+LMMSE fixed DFT&-13.61&-11.40&-12.87&-11.13\\
+LMMSE empirical affine&---&---&-11.84&\textbf{-12.54}\\
+Public receiver identity&---&---&-13.13&-7.82\\\bottomrule
+\multicolumn{5}{l}{\footnotesize $^{a}$ Exploratory scale 1 sensitivity, not independent tuning. $^{b}$ Development-selected scale 5.}
+\end{tabular}
+\end{table*}
+In raw wideband frequency holdout SDDE ranks first among the listed methods ($-14.28$ dB), 0.30 dB ahead of RKHS-L and 0.67 dB ahead of fixed DFT LMMSE. Only six adjacent pairs from seven frames contribute to this result; no independent confidence interval is claimed. Raw edge holdout comprises 1400 windows: SDDE ($-12.12$ dB) beats linear LS, fixed DFT LMMSE and the exploratory RKHS scale-1 variant, but flat LS is 0.51 dB better. Default RKHS returns zero estimates in this narrowband configuration. This is a hyperparameter/geometry mismatch, not a general incapacity of RKHS.
+
+Independent reduction of all four saved metric checkpoints reproduces every aggregate and interval. The 800 test frames give a mixed result (Table~\ref{tab:field}, Fig.~\ref{fig:field}). In wideband, RKHS-L wins by 0.232 dB (SDDE gain 95\% within-pass CI $[-0.258,-0.206]$); SDDE improves upon the identity residual baseline by 0.825 dB. In narrowband, SDDE beats development-tuned RKHS-L by 0.493 dB [0.454, 0.533], linear LS by 0.299 dB [0.261, 0.341], and the identity baseline by 4.088 dB [3.593, 4.561], but empirical affine LMMSE and flat LS beat SDDE by 0.637 and 0.567 dB. The identity baseline represents no added correction to the public receiver's already-equalized output. It is not a matched-information recreation of SpaceX's production modem. Neither raw nor processed tests provide payload BER, BLER, actual throughput or a commercial Starlink receiver comparison.
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/measured_processed.pdf}
+\caption{Chronologically held-out 800 receiver-equalized frames: residual prediction, not ground-truth channel NMSE. RKHS-L tuned and empirical LMMSE use disjoint development frames. Zero-valued RKHS estimates in the narrowband configuration give 0 dB error.}
+\label{fig:field}
+\end{figure*}
+A separate public single-tone rocket recording \cite{rocketdata} at 869.5 MHz is used only to illustrate measured Doppler: different STFT windows yield 342--350 m/s equivalent radial speed (1233--1260 km/h), approximately Mach 1 depending on sound speed. Its unknown oscillator error and absence of an OFDM pilot grid preclude evaluating SDDE, RKHS, LS or LMMSE. Mach number is not defined for orbital motion in vacuum.
+
+\subsection{Past-Pilot Prediction Conditional on Offline Acquisition}
+An additional fixed-source experiment with the same seven raw tagged frames changes the information set: two consecutive symbols with four observed tones per eight-tone edge band are used to predict eight known ratios on the following, entirely hidden symbol. The SDDE-F core receives normalized times $[-0.5,0.5,1.5]$; the two pilot epochs are the first two. All methods share the observed pilots and the stored acquisition noise proxy. Frames 250--251 provide development-only selection of RKHS regularization (five candidates, selected scale 5) and empirical affine LMMSE moments (1\% ridge shrinkage). The five test frames (252--256) contribute 1000 nonoverlapping band/windows and 8000 withheld values. Acquisition, timing, phase/CFO correction and noise estimation originate in the existing offline preprocessing; this is past-pilot prediction conditional on that preprocessing, not a fully causal radio front end or a new satellite pass.
+\begin{table}[t]
+\centering\footnotesize
+\caption{Past-only pilot-prediction error on five raw-capture frames (dB); more negative is better.}
+\label{tab:past}
+\begin{tabular}{lr}\toprule
+Method&Error (dB)\\\midrule
+SDDE-F core & -10.34\\
+RKHS-L default & 0.00\\
+RKHS-L tuned & -6.20\\
+LS hold & -10.51\\
+LS linear extrapolation & -6.29\\
+LS flat hold & -11.78\\
+Empirical affine LMMSE & -11.98\\
+\bottomrule
+\end{tabular}
+\end{table}
+SDDE-F improves upon the tuned RKHS extrapolator by 4.14 dB, but hold-last linear-frequency LS, flat hold and empirical affine LMMSE perform better. Thus past-only prediction on this capture does not establish estimator dominance (Table~\ref{tab:past}). Sample-level preprocessing is shared by all methods; neither acquisition latency nor cross-pass uncertainty is assessed.
+
+\section{Relativistic Doppler Stress Tests}
+\subsection{Meaning of Compensation}
+For a receding source with radial speed $v=\beta c$ and $0\leq\beta<1$, the relativistic longitudinal Doppler factor is
+\begin{equation}
+ D(\beta)=\sqrt{\frac{1-\beta}{1+\beta}},\qquad f_r=D(\beta) f_c.
+\end{equation}
+Retuning and time-scaling compensation using an assumed $\hat\beta$ leaves a net factor $q=D(\beta)/D(\hat\beta)$ and residual baseband CFO $\Delta f=(q-1)f_c$. To first order for small velocity error $\delta v=\hat v-v$, $\Delta f\simeq f_c\delta v/[c(1-\beta^2)]$. This illustrates how sensitivity increases close to $c$. When $\hat\beta=\beta$, $q=1$ and the scenarios are mathematically identical after ideal correction. Invariance under those assumptions is not evidence that a receiver can acquire or transmit at light speed. Our experiments use speed below $c$, idealized front-end retuning and resampling, and a constant line-of-sight radial velocity, not a realistic relativistic link budget or spacecraft trajectory.
+
+\subsection{Controlled Synthetic OFDM}
+A separate 128-point OFDM synthetic test (CP 8, subcarrier spacing 234.375 kHz, 20 dB SNR, three sparse paths, 12.075117 GHz carrier) uses 48 paired trials per condition, 64 independent development trials for RKHS and 512 for empirical nominal LMMSE. There are 33 velocity/velocity-error conditions. Under perfect compensation, SDDE's true diagonal-channel NMSE is $-27.94$ dB at every tested speed; default RKHS is $-19.62$ dB, development-tuned RKHS $-27.68$ dB and empirical nominal LMMSE $-28.39$ dB. Thus the tuned baseline is comparable and empirical LMMSE is 0.46 dB better. At nominal LEO speed, a 100 m/s error gives about 4.03 kHz residual CFO and SDDE $-27.59$ dB (0.35 dB degradation from perfect correction). At $\beta=0.9999$ an error of 0.1 m/s causes 20.14 kHz CFO: SDDE is $-17.20$ dB, tuned RKHS $-14.47$ dB and nominal empirical LMMSE $-15.38$ dB. At 1 m/s error, 201.41 kHz residual CFO approaches one subcarrier spacing; SDDE NMSE becomes $+9.98$ dB. The diagonal-channel estimator is then unusable; this is not a general ICI threshold.
+\subsection{Relativistic Replay of Captured IQ}
+To reduce dependence on synthetic propagation assumptions, the raw Starlink time-domain samples are additionally replayed using the net factor $q$ and residual carrier phase before FFT, with no added noise. This is a measured waveform subjected to a simulated speed mismatch, not measured relativistic motion. Frames 250--251 form the development set, frames 252--256 form the test set. The test uses 300 edge windows and 2400 withheld values per condition (12 conditions); RKHS regularization and empirical affine LMMSE are fit on the two development frames.
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/relativistic_replay.pdf}
+\caption{Measured raw IQ replay at $\beta=0.9999$: pilot prediction error versus emulated residual CFO. Zero CFO is ideal compensation. These five test frames are not measured near-light-speed signals.}
+\label{fig:replay}
+\end{figure}
+At zero residual CFO, SDDE reaches $-12.15$ dB, tuned RKHS $-11.61$ dB, empirical affine LMMSE $-12.37$ dB and flat LS $-12.68$ dB. At 20.14 kHz residual CFO, the respective scores are $-9.88$, $-8.90$, $-9.30$ and $-9.70$ dB (Fig.~\ref{fig:replay}); SDDE leads the tuned RKHS on all five test frames. This is a modest advantage under a particular emulated impairment. At 201.41 kHz, SDDE reaches $+0.52$ dB and tuned RKHS produces zero estimates; none of the reported nontrivial predictors achieves useful accuracy. The replay demonstrates a conditional tolerance to residual Doppler on captured IQ, not a physical near-light-speed receiver demonstration.
+
+
+\section{Limitations and Conclusion}
+The core requires a periodic uniform pilot comb with at least four tones, two common pilot epochs, fewer paths than tones and at most 24 paths, bounded delay support and a configured rectangular array. Arbitrary scattered pilots, additional epochs, excess delay aliasing, accelerating paths, nonplanar arrays and geometry mismatch remain open. Identifiability under the restricted ideal model is not physical-path validation. The exact off-grid comparator is competitive on both path truth and normalized UMi coded links, limiting claims of mathematical novelty. Geometric covariance and relaxation do not establish independent material accuracy gains in the tested ablations. The separate anomaly guard addresses an observed fallback failure for severe pilot corruption; its combination with GC is not tested. Variance calibration remains unresolved.
+
+SDDE-GC provides competitive training-free estimation and bitwise observed coded-link parity with SDDE-C, with consistent NMSE gains over the evaluated conventional and grid baselines and modest gains over tuned continuous pursuit. Time-interpolated RKHS wins some settings and is competitive on BLER. Primary demonstrated advantages are lower allocated memory, sampled GPU board energy and higher batched throughput on the tested L4 stack. Single-realization warm median latency is only modestly better than default RKHS-L, with worse tail and cold latency; no 1 ms hardware deadline is demonstrated. A native C++/CUDA implementation is a prospective deployment direction: retain the frozen mathematics and FP32 precision, profile and fuse GPU operations, reuse FFT/linear-algebra plans and device buffers, and remove avoidable synchronization. Since GPU execution and CUDA graphs are already used, a language port alone cannot establish the roughly $30\times$ additional single-realization acceleration required. Any native port must be validated against the frozen estimator on paired channel, variance and decoded-bit outputs and measured at batch one, including tail latency and end-to-end deadlines. Measured Starlink evaluation is SISO, within one pass, with mixed held-out pilot prediction; neither it nor Doppler replay validates a commercial receiver. Sample-wise simulations demonstrate uncompensated Mach-speed failure. Independent measured passes, fully causal acquisition, robust uncertainty calibration, combined guard/graph validation and hardware deadline tests are appropriate future work, not established results. The evidence supports a bounded terrestrial channel-estimation and implementation contribution with exploratory measured-pilot evaluation.
+
+\balance\section*{Data and Code Availability}
+The reproducibility archive includes the manuscript, exact frozen/corrected and graph/guard source, notebooks and runners, development and covariance records, 1134 final coded-link and 768 robustness batch checkpoints, 24 raw final profiles, and CSV/JSON reductions. The unchanged final GPU evidence archive is identified by fingerprint \texttt{3b9ff84e954b}; its full SHA-256 digest is in the package manifest. Result tables and figures are checked or generated directly from their designated cohort records. Prior experiments and their separate scope are retained, including the historical sufficient-statistic checkpoints, 78 accuracy, 672 reliability and 52 profile rows and measured-pilot and path-truth scripts. For earlier sealed results, per-batch checkpoints are not available for independent interval reconstruction; final cohort intervals are independently re-reduced. SHA-256 manifests identify files and frozen source, not the correctness of the scientific model. Public satellite data originate from \cite{qin2026}, including the UT Austin repository and Zenodo (doi:10.5281/zenodo.21404931); raw IQ and multi-gigabyte receiver data are not redistributed. GPU execution was performed in Colab; the independent audit verifies saved records, not a second GPU run.

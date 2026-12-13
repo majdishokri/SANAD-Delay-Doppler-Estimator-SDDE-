@@ -1,0 +1,223 @@
+\newif\ifieeeclass
+\IfFileExists{IEEEtran.cls}{\ieeeclasstrue\documentclass[journal]{IEEEtran}}{\ieeeclassfalse\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[margin=0.65in,columnsep=0.24in]{geometry}
+\usepackage{times}\raggedbottom
+\setlength{\textfloatsep}{8pt plus 3pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 3pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{7pt plus 2pt minus 2pt}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\newenvironment{IEEEkeywords}{\par\small\noindent\textbf{Index Terms---}}{\par\normalsize}
+}
+
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{url}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\usepackage{balance}\setlength{\emergencystretch}{2em}\begin{document}
+
+\title{SDDE: Training-Free Joint Delay--Doppler--Spatial Channel Estimation for High-Mobility MIMO-OFDM With Supplementary Measured-Pilot Evaluation}
+\author{Majdi Ahmad Shokri\thanks{Independent Researcher, Dubai, United Arab Emirates. E-mail: majdiatshokri@gmail.com.}}
+\ifieeeclass\else\date{}\fi
+\maketitle
+
+\begin{abstract}
+SDDE is a training-free fractional delay--Doppler--spatial channel estimator integrating damped approximate variable-projection refinement, array structure and residual processing. We establish conditional noiseless identifiability, fixed-dictionary stability and finite-step residual descent, not global convergence. In a final paired normalized 3GPP UMi coded-link test (756 realizations per condition, six conditions), the CUDA-graph implementation SDDE-GC preserves bitwise channel, variance and decoded-bit equality with corrected SDDE in all 1134 batches. SDDE-GC improves NMSE over independently fitted separable LMMSE by 3.56--5.40 dB and over a development-tuned exact off-grid pursuit by 0.11--1.06 dB; tuned time-interpolated RKHS wins two of six point estimates. Separate-process NVIDIA L4 profiling gives 29.80 versus 32.14 ms warm median batch-one latency, 70.4\% lower allocated memory and 52.0\% lower sampled board energy per realization than default time-interpolated RKHS. At batch four, GC achieves 33.16 versus 323.83 ms (9.77-fold throughput) and 92.9\% lower sampled board energy; cold-start and batch-one tail latency remain disadvantages. A separate guarded fallback improves NMSE under severe pilot corruption by 4.02--4.55 dB while preserving clean statistics; variance calibration worsens clean decoding. Supplementary measured Starlink pilot prediction gives mixed results within one pass, not field-channel ground truth. Relativistic replay assumes compensation, while uncompensated Mach-speed waveform operation fails. Results support competitive estimation and batched efficiency, not real-time or commercial satellite receiver validation.
+\end{abstract}
+\begin{IEEEkeywords}
+MIMO-OFDM, delay--Doppler estimation, channel estimation, variable projection, high mobility, pilot interpolation.
+\end{IEEEkeywords}
+
+\section{Introduction}
+High-mobility wireless receivers must estimate doubly selective channels despite sparse pilots, Doppler-induced phase evolution and multipath \cite{3gpp38901,rappaport2019,bjornson2017}. MIMO-OFDM channel recovery is especially challenging when channel dynamics make constant-in-time interpolation unsuitable. We evaluate these effects in the Sionna link simulator \cite{hoydis2021}. LS and LMMSE remain important baselines; LMMSE can exploit reliable channel second-order statistics but is sensitive to covariance assumptions and implementation cost \cite{li2002}. Sparse parametric methods exploit delay and spatial structure \cite{bajwa2010,alkhateeb2014}, while the RKHS regularization approach of Delfeld \emph{et al.} \cite{delfeld2025} leverages delay-beamspace structure through iterative optimization.
+
+SDDE integrates a fractional delay--Doppler pursuit and a damped variable-projection refinement with a structured array projection, residual estimation, covariance geometry \cite{bhatia2007,moakher2005}, and a relaxed robust fallback informed by the fixed-point methods examined by Sami Atif Shukri \cite{shukri2016}. Variable projection and off-grid Newtonized pursuit are established methods \cite{golub1973,nomp2016}; the integration, rather than a new optimization or fixed-point theorem, is the focus. The fresh sealed benchmark, earlier corrected experiment and archival results are distinguished throughout. The present study makes three contributions: (i) a specified training-free architecture with a support-restricted accelerated implementation; (ii) paired evaluation against both RKHS variants, LS, independently fitted separable LMMSE, DFT-LS, grid SOMP and development-tuned continuous off-grid pursuit, with full coded-link graph parity, warm/cold GPU profiling, board energy, ablations and reliability diagnostics; and (iii) a distinct measured-pilot validation on publicly released Starlink downlink waveforms and an idealized compensated Doppler replay establishing the limits of the model. We report unfavorable comparisons and failed speed regimes to delineate what is and is not experimentally demonstrated.
+
+\section{System Model and Relaxed Iteration}
+\textit{Version convention:} SDDE-F denotes the frozen published-result implementation. SDDE-C changes the complex spatial covariance convention and retains the other default estimator settings. Archived data are not relabeled as corrected results. The completed corrected experiments explicitly identify SDDE-C. SDDE-C12 denotes the development-selected 12-path variant. SDDE-GC denotes the CUDA-graph pursuit and conditional-refinement implementation, now confirmed on a separate full coded-link cohort. SDDE-G denotes the experimental anomaly-guarded receiver and G-cal its calibration-only extension; neither is combined with GC. The completed fresh follow-up does not overwrite the historical benchmark.
+\subsection{Doubly Selective MIMO-OFDM Signal Model}
+Consider a MIMO-OFDM wireless communication system employing $N$ subcarriers, a cyclic prefix (CP) of length $L_{\mathrm{cp}}$, and $N_t$ OFDM symbols per frame. Each transmit stream $g \in \{1, \dots, G\}$ transmits orthogonal pilot symbols over a periodic uniform frequency comb $\mathcal{F} = \{f_0 + m\Delta_f : m = 0, \dots, M-1\}$ of $M$ active tones ($M\Delta_f = N$) at two common pilot epochs $t_0 < t_1$, with epoch separation $\Delta_t = t_1 - t_0$. Frequency indices in the core are measured relative to each stream's comb origin; $\Delta_f$ is an integer tone spacing, not a spacing in hertz. This is a diagonal per-subcarrier approximation, assuming negligible within-symbol variation, adequate CP, and orthogonal pilot observations. It is not the full time-varying OFDM channel matrix. At the receiver equipped with a configured uniform planar array (UPA) of $A = N_r \times N_c$ antennas, the least-squares (LS) pilot channel observation tensor $\mathbf{Z} \in \mathbb{C}^{G \times 2 \times A \times M}$ satisfies
+\begin{equation}
+\mathbf{z}_{g,k,m} = \sum_{\ell=1}^{P} \mathbf{c}_{g,\ell} e^{-j 2\pi \frac{m\Delta_f \tau_{g,\ell}}{N}} e^{j 2\pi \epsilon_k \nu_{g,\ell}} + \mathbf{w}_{g,k,m},
+\label{eq:sys_model}
+\end{equation}
+where $k \in \{0, 1\}$ indexes the normalized pilot epochs $\epsilon_k \in \{-1/2, +1/2\}$, $P$ denotes the number of dominant propagation paths, $\tau_{g,\ell} \in [\tau_{\min}, \tau_{\max}]$ is the fractional path delay (in samples), $\nu_{g,\ell} \in [-\nu_{\max}, \nu_{\max}]$ is the normalized Doppler frequency (cycles per pilot epoch gap), $\mathbf{c}_{g,\ell} \in \mathbb{C}^A$ is the spatial channel vector across the UPA, and $\mathbf{w}_{g,k,m} \sim \mathcal{CN}(\mathbf{0}, \sigma_{g,k,m}^2 \mathbf{I}_A)$ represents additive circularly symmetric complex Gaussian noise.
+Vectorizing across the $2M$ pilot tone-epoch pairs yields $\mathbf{Y}_g \in \mathbb{C}^{2M \times A}$:
+\begin{equation}
+\mathbf{Y}_g = \mathbf{D}(\boldsymbol{\tau}_g, \boldsymbol{\nu}_g)\mathbf{C}_g + \mathbf{W}_g,
+\label{eq:matrix_model}
+\end{equation}
+where $\mathbf{D}(\boldsymbol{\tau}_g, \boldsymbol{\nu}_g) = [\mathbf{d}(\tau_{g,1}, \nu_{g,1}), \dots, \mathbf{d}(\tau_{g,P}, \nu_{g,P})] \in \mathbb{C}^{2M \times P}$ is the delay-Doppler dictionary matrix with atoms $\mathbf{d}(\tau, \nu) = \mathbf{a}_t(\nu) \otimes \mathbf{a}_f(\tau)$, and $\mathbf{C}_g = [\mathbf{c}_{g,1}, \dots, \mathbf{c}_{g,P}]^T \in \mathbb{C}^{P \times A}$. For an arbitrary OFDM symbol index $n \in \{0, \dots, N_t - 1\}$ with normalized time coordinate $\tilde{t}_n = (n - \frac{t_0+t_1}{2})/\Delta_t$ and subcarrier $q \in \{0, \dots, N-1\}$, the full channel tensor $\mathbf{H}_g \in \mathbb{C}^{N_t \times N \times A}$ is reconstructed by interpolating both the parametric specular components and the filtered diffuse residual.
+\subsection{Constant Relaxation of Robust Weights}
+For fixed pilot data, let $T(w)$ denote candidate Huber weights after a weighted affine fit. The fallback uses
+\begin{equation}
+w^{(i+1)}=(1-\alpha)w^{(i)}+\alpha T(w^{(i)}),\quad \alpha=0.75.
+\end{equation}
+This is the constant Krasnoselskii relaxation in Shukri's doctoral thesis \cite[Sec. 5.1, Eq. (5.1.2), p. 107]{shukri2016}; allowing a sequence of step sizes gives the Mann form in Eq. (5.1.4), p. 108. The thesis defines hyperbolic metric convexity in Def. 2.3.1 and treats a distinct implicit two-map iteration in Th. 5.3.1, pp. 121--122. Its assumptions are not demonstrated for the Huber weight map, projected Gauss--Newton update or complete receiver. Accordingly, this work claims mathematical inspiration, not an application of Shukri's convergence theorem.
+\section{Proposed Delay-Doppler-Spatial Estimator}
+\subsection{Doppler-Window-Aware Fractional Delay-Doppler Pursuit}
+To extract the $P$ dominant specular paths from $\mathbf{Y}_g$, we perform an $S$-fold oversampled ($N_{\mathrm{fft}} = SM$) inverse fast Fourier transform (IFFT) across the pilot tones of the residual $\mathbf{R}^{(s)} \in \mathbb{C}^{2 \times M \times A}$ at pursuit step $s \in \{1, \dots, P\}$, followed by coherent Doppler beamforming over a 5-point grid $\nu_d \in [-\nu_{\max}, \nu_{\max}]$:
+\begin{equation}
+\mathbf{P}^{(s)}(d,q) = \frac{S^2}{A} \left\| \frac{1}{2}\sum_{k=0}^{1} e^{-j 2\pi \nu_d \epsilon_k} \big[\mathrm{IFFT}_{N_{\mathrm{fft}}}(\mathbf{R}^{(s)})\big]_{k,q,:} \right\|_2^2,
+\label{eq:pursuit_power}
+\end{equation}
+restricted to the synchronization-relative delay support $\mathcal{Q} = \{q : q \le \tau_{\max} S \text{ or } q \ge (M - \tau_{\mathrm{neg}})S\}$. Let $(d^\star, q^\star) = \arg\max_{(d,q)\in\mathcal{Q}} \mathbf{P}^{(s)}(d,q)$ with peak power $p_{\mathrm{pk}} = \mathbf{P}^{(s)}(d^\star, q^\star)$. Sub-bin fractional delay refinement is obtained via parabolic log-spectral interpolation:
+\begin{equation}
+\delta=\mathrm{clip}\left(\frac{b_{-1}-b_1}{2(b_{-1}-2b_0+b_1)},-\frac12,\frac12\right),
+\label{eq:parabolic_interp}
+\end{equation}
+where $b_j=\ln(\max(\mathbf{P}^{(s)}(d^\star,q^\star+j),\epsilon_p))$, yielding a delay estimate $(q^\star + \delta)/S$, wrapped by subtracting $M$ on the negative-delay branch and clipped to $[\tau_{\min},\tau_{\max}]$. The floor $\epsilon_p>0$ prevents undefined logarithms. If the logarithmic curvature is invalid, the sub-bin shift is zero. Given $\hat{\tau}_{g,s}$, the continuous Doppler estimate is extracted from the inter-epoch phase rotation:
+\begin{equation}
+\hat{\nu}_{g,s} = \mathrm{clip}\left(\frac{1}{2\pi}\angle\left(\sum_{a=1}^{A} \tilde{r}_{1,a}^{(s)} \big(\tilde{r}_{0,a}^{(s)}\big)^*\right), -\nu_{\max}, \nu_{\max}\right),
+\label{eq:doppler_est}
+\end{equation}
+where $\tilde{r}_{k,a}^{(s)} = \frac{1}{M}\sum_{m=0}^{M-1} R^{(s)}_{k,m,a} e^{j 2\pi m\Delta_f \hat{\tau}_{g,s}/N}$.
+To prevent false noise peaks when searching wide Doppler windows at low SNR, we scale the pursuit activation threshold adaptively with $\nu_{\max}$:
+\begin{equation}
+\eta_{\mathrm{stop}} = \eta_0 \left(1 + 0.10 \min\Big(1, \max\Big(0, \frac{\nu_{\max} - 0.005}{0.095}\Big)\Big)\right),
+\label{eq:adaptive_stop}
+\end{equation}
+activating path $s$ only if $p_{\mathrm{pk}} > \max(\eta_{\mathrm{stop}} \sigma_{\mathrm{floor}}^2, 10^{-7} p_{\mathrm{pk}}^{(1)})$ and the twice-orthogonalized atom norm is nondegenerate.
+\subsection{Doppler Observability and Search Support}
+For a single path, the two observations identify $\nu=f_D\Delta_t$ only modulo one: replacing $(\nu,\mathbf c)$ by $(\nu+1,-\mathbf c)$ gives the same pilot phases. A uniform $M$-tone comb similarly aliases delay modulo $M$ samples. With FFT length 624, CP 44, 15 kHz tone spacing, and pilot indices 2 and 11, $\Delta_t=0.6423$ ms. The fixed $\nu_{\max}=0.102$ gives $|f_D|\leq158.8$ Hz (65.9 km/h radial speed at 2.6 GHz, 49.0 km/h at 3.5 GHz), versus the phase wrapping bound 778.4 Hz. Path projections may have smaller Doppler than maximum kinematic Doppler. Clipping is a design constraint, not a physical speed guarantee. Acceleration cannot be identified from two pilot epochs alone.
+\subsection{SNR-Damped Approximate Variable-Projection Refinement}
+Given the active support mask $\mathbf{m}_g \in \{0,1\}^P$ and ridge-regularized pseudo-inverse $\mathbf{D}^\dagger = (\mathbf{D}^H \mathbf{D} + \lambda_r 2M \mathbf{I}_P)^{-1}\mathbf{D}^H$, the linear spatial weights are $\hat{\mathbf{C}}_g = \mathbf{D}^\dagger \mathbf{Y}_g$ with residual $\mathbf{R}_g = \mathbf{Y}_g - \mathbf{D}\hat{\mathbf{C}}_g$. To jointly refine $(\boldsymbol{\tau}_g, \boldsymbol{\nu}_g)$, we form an approximate projected dictionary Jacobian $\mathbf{J} = [\partial_{\boldsymbol{\tau}}\mathbf{D}, \partial_{\boldsymbol{\nu}}\mathbf{D}] - \mathbf{D}(\mathbf{D}^\dagger [\partial_{\boldsymbol{\tau}}\mathbf{D}, \partial_{\boldsymbol{\nu}}\mathbf{D}])$ where each column is associated with one delay or Doppler parameter and the corresponding coefficient row. Specifically, for derivative column $j_p$ and associated coefficient row $c_p$ (repeated for delay and Doppler), the approximate real Hessian and right-hand side are
+\begin{equation}
+H_{pq}=\Re\{(j_p^Hj_q)(c_p^*c_q^T)\},\quad
+b_p=\Re\{j_p^H R c_p^H\}.
+\end{equation}
+With $S_d=\mathrm{diag}(\sqrt{\max(H_{pp},\epsilon)})$, use $\tilde H=S_d^{-1}HS_d^{-1}$ and $\tilde b=S_d^{-1}b$. This is a projected approximate Jacobian, not the exact derivative of the ridge-profiled objective.
+We damp low-SNR iterations using an SNR-adaptive damping diagonal matrix $\boldsymbol{\Gamma}_{\mathrm{visc}} = \mathrm{diag}(\boldsymbol{\mu}, \boldsymbol{\mu})$, where
+\begin{equation}
+\begin{aligned}
+\mu_{g,s} &= \frac{0.25}{1+\mathrm{SNR}_{g,s}},\\
+\mathrm{SNR}_{g,s}&=\frac{\|\hat{\mathbf c}_{g,s}\|_2^2}
+{[\mathbf D^\dagger(\mathbf D^\dagger)^H]_{s,s}\sum_a\sigma_{g,a}^2}.
+\end{aligned}
+\label{eq:viscosity_damping}
+\end{equation}
+The preconditioned update $\Delta \boldsymbol{\theta} = S_d^{-1}(\tilde{\mathbf{H}} + 10^{-3}\mathbf{I}_{2P} + \boldsymbol{\Gamma}_{\mathrm{visc}})^{-1} \tilde{\mathbf{b}}$ is box-clamped ($|\Delta \tau| \le 0.35$, $|\Delta \nu| \le 0.04$) and validated via a backtracking line search: if $\|\mathbf{R}_g(\boldsymbol{\theta} + \Delta \boldsymbol{\theta})\|_F^2 \ge \|\mathbf{R}_g(\boldsymbol{\theta})\|_F^2$, a half-step $\boldsymbol{\theta} + 0.5\Delta \boldsymbol{\theta}$ is evaluated and accepted if it strictly decreases the residual Frobenius energy.
+\subsection{Alternating Kronecker Steering Approximation}
+For a planar array of size $N_r \times N_c = A$, each path's spatial vector $\hat{\mathbf{c}}_{g,s} \in \mathbb{C}^{N_r \times N_c}$ is approximated on the rank-1 Kronecker steering manifold $\mathcal{M}_{\mathrm{UPA}} = \{\mathbf{u}_r(\phi_r) \otimes \mathbf{u}_c(\phi_c)\}$ via two alternating coherent phase-alignment steps:
+\begin{align}
+\tilde{\mathbf c}_r^{(t)} &= \hat{\mathbf c}_{g,s}\mathbf u_c^*(\phi_c^{(t)}),\\
+\phi_r^{(t+1)} &= \angle\!\sum_{i=1}^{N_r-1}\tilde c_{r,i}^{(t)}(\tilde c_{r,i-1}^{(t)})^*,\\
+\tilde{\mathbf c}_c^{(t)} &= \mathbf u_r^H(\phi_r^{(t+1)})\hat{\mathbf c}_{g,s},\\
+\phi_c^{(t+1)} &= \angle\!\sum_{j=1}^{N_c-1}\tilde c_{c,j}^{(t)}(\tilde c_{c,j-1}^{(t)})^*.
+\end{align}
+
+Letting $\mathbf{u} = \frac{1}{\sqrt{A}}\mathrm{vec}(\mathbf{u}_r(\phi_r^{(2)}) \mathbf{u}_c^T(\phi_c^{(2)}))$, we decompose $\hat{\mathbf{c}}_{g,s} = \mathbf{p}_{g,s} + \mathbf{d}_{g,s}$ with coherent projection $\mathbf{p}_{g,s} = (\mathbf{u}^H \hat{\mathbf{c}}_{g,s})\mathbf{u}$ and diffuse innovation $\mathbf{d}_{g,s} = \hat{\mathbf{c}}_{g,s} - \mathbf{p}_{g,s}$. James--Stein-inspired spatial shrinkage yields $\tilde{\mathbf{c}}_{g,s} = \mathbf{p}_{g,s} + \beta_{g,s}\mathbf{d}_{g,s}$, where
+\begin{equation}
+\beta_{g,s} = \mathrm{clip}\left(1 - \frac{\lambda_s \bar{\sigma}_{g,s}^2 (1 - 1/A)}{\frac{1}{A}\|\mathbf{d}_{g,s}\|_2^2}, 0, 1\right),
+\label{eq:spatial_shrink}
+\end{equation}
+with frozen-projection variance retention factor $\rho_{g,s} = \frac{1}{A} + \big(1 - \frac{1}{A}\big)\beta_{g,s}^2$.
+\subsection{CAT(0) Karcher-Mean Spatial Residual Filtering}
+To capture diffuse multipath energy not spanned by the $P$ parametric atoms, the residual $\mathbf{R}_g$ is transformed to synchronization-relative delay taps $\mathbf{T}_g = \mathbf{J}_{\mathrm{tap}}\mathbf{R}_g$, shrunk via epoch-pooled noise-adaptive Wiener gains, and interpolated across subcarriers. To suppress spatial noise, we partition the $2M$ pilot observations into $K$ contiguous blocks of length $L = \lfloor 2M/K \rfloor$ and form regularized subband sample covariances $\mathbf{\Sigma}_k = \frac{1}{L}\mathbf{Y}_{g,k}^T\overline{\mathbf{Y}_{g,k}} + \epsilon \mathbf{I}_A \in \mathcal{P}_A$.
+Rows of $\mathbf Y$ contain $h^T$, so $\Sigma_k$ is the physical column covariance $E[hh^H]$. SDDE-F instead formed $Y^H Y/L$ while applying the transpose of the resulting filter. For nonreal correlations that is inconsistent. SDDE-C forms $Y^T\overline Y/L$ and retains the row application $r W_s^T$; it does not change both conventions simultaneously. The SISO and covariance-disabled cases are unaffected.
+On the $\mathrm{CAT}(0)$ Hermitian positive-definite manifold $(\mathcal{P}_A, d_{\mathrm{AI}})$ equipped with the affine-invariant Riemannian distance $d_{\mathrm{AI}}(\mathbf{A}, \mathbf{B}) = \|\log(\mathbf{A}^{-1/2}\mathbf{B}\mathbf{A}^{-1/2})\|_F$, the Riemannian Karcher/Fr\'echet mean $\mathbf{R}^\star = \arg\min_{\mathbf{R}\in\mathcal{P}_A} \sum_{k=1}^K d_{\mathrm{AI}}^2(\mathbf{R}, \mathbf{\Sigma}_k)$ is approximated by three damped tangent-space updates with step size $\alpha_{\mathrm{KM}}=0.75$:
+\begin{equation}
+\begin{aligned} B_i&=(\mathbf R^{(i)})^{1/2},\quad L_{ik}=\log(B_i^{-1}\mathbf\Sigma_k B_i^{-1}),\\ \mathbf R^{(i+1)}&=B_i\exp\left(\frac{\alpha_{\mathrm{KM}}}{K}\sum_k L_{ik}\right)B_i.\end{aligned}
+\label{eq:karcher_km}
+\end{equation}
+The update clips eigenvalues at $10^{-6}$ and tangent eigenvalues to $[-20,20]$, and is initialized at the Euclidean mean $\mathbf{R}^{(0)} = \frac{1}{K}\sum_{k=1}^K \mathbf{\Sigma}_k$. Given the eigendecomposition $\mathbf{R}^{(3)} = \mathbf{U}\boldsymbol{\Lambda}\mathbf{U}^H$, the signal eigenvalues $\lambda_{\mathrm{sig},a} = \max(\lambda_a - \bar{\sigma}_g^2, 0)$ define an SNR-blended spatial Wiener filter:
+\begin{equation}
+\begin{aligned}\mathbf W_s&=\mathbf U\mathrm{diag}(\mathbf w_{\mathrm{eff}})\mathbf U^H,\\ w_{\mathrm{eff},a}&=(1-\alpha_r)+\alpha_r\frac{\lambda_{\mathrm{sig},a}}{\lambda_{\mathrm{sig},a}+\bar\sigma_g^2/M}.\end{aligned}
+\label{eq:riemannian_wiener}
+\end{equation}
+where $\alpha_r = (1 + \mathrm{SNR}_g / 15)^{-1}$ and residual variance retention is $\rho_{\mathrm{res}} = \frac{1}{A}\sum_{a=1}^A w_{\mathrm{eff},a}^2$.
+\subsection{Conditional Variance Proxy and Relaxed Robust Fallback}
+The soft-input receiver uses per-resource-element error variance estimates $\hat{v}_{g,n,q,a}$ to compute log-likelihood ratios (LLRs); calibration is not assumed. Combining the energy-weighted parametric variance retention $\bar{\rho}_g = \max(\rho_{\min}, \sum_s \rho_{g,s}\|\hat{\mathbf{c}}_{g,s}\|_2^2 / \sum_s \|\hat{\mathbf{c}}_{g,s}\|_2^2)$ and residual retention $\tilde{\rho}_{\mathrm{res}} = \max(\rho_{\min}, \rho_{\mathrm{res}})$ with $\rho_{\min} = 0.35$, under frozen fitted support, steering, gains and antenna-averaged retention, the channel error variance proxy is computed as
+\begin{equation}
+\begin{aligned}\hat v_{g,n,q,a}=\sigma_{g,a}^2\Big(&\bar\rho_g \|\mathbf e_{g,n,q}\mathbf D^\dagger\|_2^2\\ &+\tilde\rho_{\mathrm{res}}\sum_{k=0}^1 w_{k,n}^2\frac{\|\mathbf g_{g,k}\|_2^2}{M}\\ &+2\sqrt{\bar\rho_g\tilde\rho_{\mathrm{res}}}\mathrm{Re}\{\mathbf e_{g,n,q}\mathbf v_{g,n,q}^H\}\Big).\end{aligned}
+\label{eq:var_calib}
+\end{equation}
+For clarity, let $P_r=D^\dagger$, $J$ denote the frequency-to-delay matrix, $F_b$ its full-grid synthesis, $D_k$ the epoch block, $G_k$ the diagonal tap gains, and $P_{r,k}$ the corresponding columns of $P_r$. The effective kernel is $e=F_{n,q}-\sum_k w_{k,n}(F_bG_kJD_k)_{q,:}$ and the cross kernel $v=\sum_k w_{k,n}(F_bG_kJP_{r,k}^H)_{q,:}$. The direct residual norm uses the uniform-comb value $\|g_k\|_2^2/M$. The resulting real variance is clipped nonnegative. This accounts approximately for shared pilot noise, but not parameter-estimation uncertainty, model bias, or the complete nonlinear/gated spatial covariance; it is not a calibrated posterior variance.
+An automated Hermite gate weight $\omega_g$ triggers smooth blending with a compact local affine regression estimator $(\hat{\mathbf{H}}_g^{\mathrm{KM}}, \hat{\mathbf{V}}_g^{\mathrm{KM}})$ updated via Krasnoselskii--Mann-type relaxation ($\alpha_{\mathrm{KM}} = 0.75$) \cite{shukri2016}:
+\begin{equation}
+\begin{aligned}
+\mathbf w^{(i+1)}&=(1-\alpha_{\mathrm{KM}})\mathbf w^{(i)}\\
+&\quad+\alpha_{\mathrm{KM}}\mathbf w_{\rm base}\odot
+\min\left(\mathbf 1,\frac{\delta_H}{|\mathbf r^{(i)}|\oslash\boldsymbol\sigma}\right).
+\end{aligned}
+\label{eq:irls_km}
+\end{equation}
+
+The local fit uses seven same-epoch neighbors within 32 tones, noise- and distance-weighted base weights, Huber cutoff $\delta_H=2.5$, and four iterations. Let $r_g$ denote the core pilot residual mean power divided by the estimated noise floor, $t_g=\mathrm{clip}((r_g-2.5)/2.5,0,1)$, and $\omega_g=1-t_g^2(3-2t_g)$. The full estimate is $\omega_g\hat{\mathbf H}_g+(1-\omega_g)\hat{\mathbf H}^{\rm KM}_g$, with corresponding standard-deviation interpolation followed by squaring; invalid estimates force fallback. The local regression reverts to LS if its conditioning or error proxy is unfavorable.
+
+\subsection{Accelerated SDDE Implementation}
+The updated SDDE core uses support-restricted Doppler beamforming. Let $Q=|\mathcal Q|$ denote the number of admissible delay bins. After the full oversampled IFFT, only these bins are gathered and the five Doppler hypotheses are evaluated by a dense matrix multiplication. The two adjacent bins needed for parabolic interpolation are evaluated only for the winning hypothesis, including neighbors outside the admissible support. This reduces grid-combination work from $O(5ASM)$ to $O(5AQ)$ per pursuit step, without reducing the FFT size.
+
+Frequency steering vectors are reused for inter-epoch Doppler estimation and atom construction. Precomputed ridge and damping matrices, batched matrix products, and in-place residual updates reduce repeated allocation and arithmetic overhead. Spatial residual filtering uses batched matrix multiplication. In inference mode, reconstruction buffers are reused for variance calibration. On CUDA, both full and half Gauss--Newton steps are evaluated to avoid a host-side acceptance synchronization; the half step is selected only when the full step fails and the half step decreases residual energy. This trades additional arithmetic for reduced synchronization overhead.
+
+The standalone core returns channel and variance estimates; the terrestrial wrapper adds a gated Huber fallback. The measured SISO tests use only the core.
+
+Indicative dense arithmetic per stream includes $O(PASM\log(SM))$ FFT work, $O(P^2MA)$ pursuit orthogonalization and projection, and $O(MP^2+P^3+MPA)$ ridge fitting per iteration. Covariance formation costs $O(MA^2)$ and Karcher updates cost $O(KA^3)$ per step. Full-grid synthesis also depends on $N_t N P A$ and memory materialization. These are stage estimates, not a tight bound on the complete link simulator.
+
+\subsection{Conditional Mathematical Guarantees}
+\textit{Identifiability:} Consider noiseless data under (\ref{eq:sys_model}), with at most $P$ distinct delays modulo $M$, nonzero coefficient vectors, $M\ge 2P$, and admissible delay and Doppler intervals of widths strictly less than $M$ and one, respectively. Then the path parameters are unique up to permutation. Subtract two competing first-epoch representations. At most $2P$ distinct Vandermonde columns remain, and the corresponding submatrix has full column rank. Nonzero coefficients therefore force the same delay set and first-epoch coefficients. With delays fixed, full column rank fixes the second-epoch coefficients. Their pathwise inner-product phase ratios uniquely determine $\nu$ on the specified interval (modulo an integer), and hence $C$. This excludes coincident-delay paths, aliasing and missing observations; finite-SNR recovery and stable separation do not follow.
+
+\textit{Fixed-dictionary stability:} For ridge $\rho>0$, let $L=(D^HD+\rho I)^{-1}D^H$. Its singular gains are $s/(s^2+\rho)\le 1/(2\sqrt\rho)$. For $Y=DC+W$,
+\begin{equation}
+\|LY-C\|_F\le\|LD-I\|_2\|C\|_F+\frac{\|W\|_F}{2\sqrt\rho}.
+\end{equation}
+The bound contains ridge bias and is conditional on fixed $D$; it does not control pursuit errors, geometry mismatch or variance calibration.
+
+\textit{Damped system and descent:} The real Gram matrix $H$ is positive semidefinite because its columns arise from vectorized products $j_p c_p$. Diagonal scaling gives $\operatorname{tr}(\tilde H)\le 2P$. Thus for the damped matrix $B=\tilde H+10^{-3}I+\Gamma_{\rm visc}$, the eigenvalues lie in $[10^{-3},2P+0.251]$, yielding $\kappa_2(B)\le (2P+0.251)/10^{-3}$. With a fixed mask and ridge, accepted trials strictly decrease the refitted residual objective; rejected trials retain the previous state. Residual values are bounded below by zero and nonincreasing, but this does not prove parameter convergence or stationarity of the full pipeline.
+
+\textit{Exact differential:} Write $B_r=D^HD+\rho I$, $C=B_r^{-1}D^HY$, $R=Y-DC$ and let $X=\dot D$. Differentiating the normal equations gives
+\begin{align}
+\dot C&=B_r^{-1}(X^HR-D^HXC),\\
+\dot R&=-(I-DB_r^{-1}D^H)XC-DB_r^{-1}X^HR.
+\end{align}
+The implemented projected Jacobian approximates the first term. For the ridge-profiled objective $F=\|R\|_F^2+\rho\|C\|_F^2$, $\dot F=-2\Re\operatorname{tr}(R^HXC)$. This is distinct from the unregularized residual acceptance criterion. The numerical audit verifies the differential to approximately $1.8\times10^{-9}$ on its tested instance; a near-coalescing example demonstrates deterioration of Vandermonde conditioning. The derivations delimit applicability, rather than claiming new general convergence results.
+
+\subsection{Graph-Based Latency Candidate}
+SDDE-GC captures the fixed-shape pursuit in a CUDA graph and replays it with preallocated static buffers, retaining eager ridge solves, reconstruction, covariance processing and fallback. Conditional half-step evaluation keeps the original accept/reject rule, avoiding unused work when the full step succeeds. Graph capture, first-use setup and full link simulation are outside the warm latency measurement. The earlier latency-only selection is distinguished from the final independent full coded-link and warm/cold energy confirmation. Observed parity is specific to the tested implementation, hardware and input shapes.
+\input{results_body.tex}
+\begin{thebibliography}{99}\small\setlength{\itemsep}{1pt}
+\bibitem{3gpp38901}
+3GPP, ``Study on channel model for frequencies from 0.5 to 100 GHz,'' 3rd Generation Partnership Project (3GPP), Technical Report TR 38.901, Release 19. [Online]. Available: \url{https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=3173}.
+\bibitem{rappaport2019}
+T.~S. Rappaport \emph{et al.}, ``Wireless communications and applications above 100 GHz: Opportunities and challenges for 6G and beyond,'' \emph{IEEE Access}, vol.~7, pp. 78729--78757, 2019.
+\bibitem{bjornson2017}
+E.~Bj\"ornson, J.~Hoydis, and L.~Sanguinetti, ``Massive MIMO networks: Spectral, energy, and hardware efficiency,'' \emph{Found. Trends Signal Process.}, vol.~11, no. 3--4, pp. 154--655, 2017.
+\bibitem{hoydis2021}
+J.~Hoydis \emph{et al.}, ``Sionna: An open-source library for next-generation physical layer research,'' \emph{arXiv preprint arXiv:2203.11854}, 2022.
+\bibitem{li2002}
+Y.~Li, ``Simplified channel estimation for OFDM systems with multiple transmit antennas,'' \emph{IEEE Trans. Wireless Commun.}, vol.~1, no.~1, pp. 67--75, Jan. 2002.
+\bibitem{bajwa2010}
+W.~U. Bajwa, J.~Haupt, A.~M. Sayeed, and R.~Nowak, ``Compressed channel sensing: A new approach to estimating sparse multipath channels,'' \emph{Proc. IEEE}, vol.~98, no.~6, pp. 1058--1076, Jun. 2010.
+\bibitem{alkhateeb2014}
+A.~Alkhateeb, O.~El~Ayach, G.~Leus, and R.~W. Heath, ``Channel estimation and hybrid precoding for millimeter wave cellular systems,'' \emph{IEEE J. Sel. Topics Signal Process.}, vol.~8, no.~5, pp. 831--846, Oct. 2014.
+\bibitem{delfeld2025}
+J.~Delfeld, G.~Marti, and C.~Dick, ``Sparse MIMO-OFDM channel estimation via RKHS regularization,'' arXiv:2511.20082, 2025.
+\bibitem{golub1973}
+G. H. Golub and V. Pereyra, The differentiation of pseudo-inverses and nonlinear least squares problems whose variables separate, \emph{SIAM J. Numer. Anal.}, vol. 10, no. 2, pp. 413--432, 1973, doi: 10.1137/0710036.
+\bibitem{nomp2016}
+B. Mamandipoor, D. Ramasamy, and U. Madhow, Newtonized orthogonal matching pursuit: Frequency estimation over the continuum, \emph{IEEE Trans. Signal Process.}, vol. 64, no. 19, pp. 5066--5081, 2016, doi: 10.1109/TSP.2016.2580523.
+\bibitem{bhatia2007}
+R.~Bhatia, \emph{Positive Definite Matrices}. Princeton, NJ, USA: Princeton Univ. Press, 2007.
+\bibitem{moakher2005}
+M.~Moakher, ``A differential geometric approach to the geometric mean of symmetric positive-definite matrices,'' \emph{SIAM J. Matrix Anal. Appl.}, vol.~26, no.~3, pp. 735--747, 2005.
+\bibitem{shukri2016}
+S. A. Shukri, \emph{Fixed Point Theory of Nonexpansive Mappings in Hyperbolic Spaces}, Ph.D. dissertation, King Fahd University of Petroleum \& Minerals, Dhahran, Saudi Arabia, Apr. 2016. [Online]. Available: \url{https://eprints.kfupm.edu.sa/id/eprint/139941/}
+\bibitem{qin2026}
+W.~Qin, M.~L.~Psiaki, J.~R.~Bowman, and T.~E.~Humphreys, ``Pilots and other predictable elements of the Starlink Ku-band downlink,'' \emph{npj Wireless Technology}, vol.~2, art.~69, 2026, doi: 10.1038/s44459-026-00075-6.
+\bibitem{tledata}
+IAU Centre for the Protection of the Dark and Quiet Sky, SatChecker historical TLE service, NORAD 59784, epoch 2025-01-21. [Online]. Available: \url{https://satchecker.cps.iau.org/}.
+\bibitem{rocketdata}
+Public rocket tone recording, 869.5 MHz capture. [Online]. Available: \url{https://uuki.kapsi.fi/dl/iso-joonappi/data.wav}.
+\end{thebibliography}
+\end{document}

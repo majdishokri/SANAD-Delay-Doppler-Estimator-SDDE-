@@ -1,0 +1,106 @@
+{
+  "scope": "Same UT Austin raw capture. Past-two-pilot-only prediction, conditional on existing offline CFO/timing/phase/noise preprocessing. Not causal acquisition, independent field validation, or ground-truth NMSE.",
+  "source_preproc_sha256": "c9cf975e4f67f0a64388e37a066ed74103b9cdfb72f3ed6e7695bf3182dddc86",
+  "development_frames": [
+    250,
+    251
+  ],
+  "test_frames": [
+    252,
+    253,
+    254,
+    255,
+    256
+  ],
+  "test_windows": 1000,
+  "heldout_values": 8000,
+  "rkhs_selected_lambda": 5.0,
+  "development_error": {
+    "0.5": 2469388855.9737687,
+    "1.0": 2470191904.5081735,
+    "5.0": 2084976182.3976355,
+    "15.0": 9046924315.82761,
+    "58.3": 8804658671.425179
+  },
+  "pilot_prediction_error_db": {
+    "SDDE_F": -10.34483174907956,
+    "RKHS_default": 0.0,
+    "RKHS_dev_tuned": -6.201348920580233,
+    "LS_hold": -10.510891642171018,
+    "LS_linear_extrapolation": -6.289211727390804,
+    "LS_flat_hold": -11.77806278054689,
+    "empirical_affine": -11.983373919656906
+  },
+  "records": [
+    {
+      "frame": 252,
+      "windows": 200,
+      "den": 4449802370.629633,
+      "num": {
+        "SDDE_F": 424440676.11421484,
+        "RKHS_default": 4449802370.629633,
+        "RKHS_dev_tuned": 1051099596.7007096,
+        "LS_hold": 401221646.433522,
+        "LS_linear_extrapolation": 1059954737.7783937,
+        "LS_flat_hold": 307807656.4912722,
+        "empirical_affine": 297183391.11953974
+      }
+    },
+    {
+      "frame": 253,
+      "windows": 200,
+      "den": 4412988086.745637,
+      "num": {
+        "SDDE_F": 371954716.35249376,
+        "RKHS_default": 4412988086.745637,
+        "RKHS_dev_tuned": 1060062222.3467975,
+        "LS_hold": 371123444.47435284,
+        "LS_linear_extrapolation": 1033917411.9014144,
+        "LS_flat_hold": 268605381.88067394,
+        "empirical_affine": 251337583.79778242
+      }
+    },
+    {
+      "frame": 254,
+      "windows": 200,
+      "den": 4438014444.61854,
+      "num": {
+        "SDDE_F": 426129238.3825165,
+        "RKHS_default": 4438014444.61854,
+        "RKHS_dev_tuned": 1074368776.226069,
+        "LS_hold": 409694800.79839355,
+        "LS_linear_extrapolation": 1040359431.6849763,
+        "LS_flat_hold": 305529974.8344914,
+        "empirical_affine": 304101432.16031975
+      }
+    },
+    {
+      "frame": 255,
+      "windows": 200,
+      "den": 4386113754.74724,
+      "num": {
+        "SDDE_F": 416735340.47245795,
+        "RKHS_default": 4386113754.74724,
+        "RKHS_dev_tuned": 1064907578.0511819,
+        "LS_hold": 390575867.16972554,
+        "LS_linear_extrapolation": 1040802759.9081898,
+        "LS_flat_hold": 288665494.22610176,
+        "empirical_affine": 262739324.02637276
+      }
+    },
+    {
+      "frame": 256,
+      "windows": 200,
+      "den": 4516635349.522881,
+      "num": {
+        "SDDE_F": 411615638.9947424,
+        "RKHS_default": 4516635349.522881,
+        "RKHS_dev_tuned": 1074169371.2978258,
+        "LS_hold": 401321438.31072056,
+        "LS_linear_extrapolation": 1042932590.8291583,
+        "LS_flat_hold": 303794530.98518884,
+        "empirical_affine": 290961345.6607695
+      }
+    }
+  ]
+}

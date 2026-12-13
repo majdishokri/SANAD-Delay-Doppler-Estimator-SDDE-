@@ -1,0 +1,111 @@
+{
+  "covariances": [
+    {
+      "speed_mps": 8.333333333333334,
+      "seed_range": [
+        810000,
+        810127
+      ],
+      "time": {
+        "shape": [
+          14,
+          14
+        ],
+        "max_hermitian_error": 5.3060749434938915e-18,
+        "min_eigenvalue": -1.550068345114036e-07,
+        "max_eigenvalue": 22.18171126097602
+      },
+      "frequency": {
+        "shape": [
+          624,
+          624
+        ],
+        "max_hermitian_error": 1.7682207173649585e-16,
+        "min_eigenvalue": -8.468139163562237e-07,
+        "max_eigenvalue": 429.7949676841396
+      },
+      "space": {
+        "shape": [
+          16,
+          16
+        ],
+        "max_hermitian_error": 1.5977549396833365e-16,
+        "min_eigenvalue": 0.00023047890438191465,
+        "max_eigenvalue": 9.709641617421932
+      }
+    },
+    {
+      "speed_mps": 0.8333333333333333,
+      "seed_range": [
+        810000,
+        810127
+      ],
+      "time": {
+        "shape": [
+          14,
+          14
+        ],
+        "max_hermitian_error": 3.9952412580944374e-19,
+        "min_eigenvalue": -1.956261636401107e-07,
+        "max_eigenvalue": 22.32578263056537
+      },
+      "frequency": {
+        "shape": [
+          624,
+          624
+        ],
+        "max_hermitian_error": 1.6872803665077057e-16,
+        "min_eigenvalue": -8.426025241613808e-07,
+        "max_eigenvalue": 429.39621754610334
+      },
+      "space": {
+        "shape": [
+          16,
+          16
+        ],
+        "max_hermitian_error": 1.807647321732788e-16,
+        "min_eigenvalue": 0.000229326385777562,
+        "max_eigenvalue": 9.70800469807615
+      }
+    },
+    {
+      "speed_mps": 16.666666666666668,
+      "seed_range": [
+        810000,
+        810127
+      ],
+      "time": {
+        "shape": [
+          14,
+          14
+        ],
+        "max_hermitian_error": 5.757174995417541e-18,
+        "min_eigenvalue": -1.6806976736601884e-07,
+        "max_eigenvalue": 21.706939524953793
+      },
+      "frequency": {
+        "shape": [
+          624,
+          624
+        ],
+        "max_hermitian_error": 1.733536306361671e-16,
+        "min_eigenvalue": -8.517625945938151e-07,
+        "max_eigenvalue": 430.2596081326334
+      },
+      "space": {
+        "shape": [
+          16,
+          16
+        ],
+        "max_hermitian_error": 1.7680515754733036e-16,
+        "min_eigenvalue": 0.00023212276825741902,
+        "max_eigenvalue": 9.712024463804164
+      }
+    }
+  ],
+  "path_truth_replay": {
+    "max_nmse_difference_db": 5.018725490657516e-05,
+    "max_recall_difference": 0.0,
+    "rows": 27
+  }
+}

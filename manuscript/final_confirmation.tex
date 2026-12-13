@@ -1,0 +1,108 @@
+\section{Final Sealed GPU Confirmation}
+\subsection{Full Coded-Link Parity and Continuous Baseline}
+The final prospectively specified follow-up is a new test cohort, not a replacement of the preceding observations. The normalized UMi grid, estimator settings and Sionna/PyTorch versions are unchanged. Seven disjoint seed groups (bases 1700000 through 1760000, condition offsets of 1000) yield 189 batches of four per condition, with six conditions (4536 realizations). Eight methods receive identical channel/noise/bit inputs. The CUDA-graph implementation (GC) and corrected eager reference (C) record exactly equal channel estimates, error variances and decoded bits in all 1134 batches, with graph capture verified in each batch and zero observed maximum channel/variance difference. This is bitwise parity on the tested CUDA stack and shapes, not a universal floating-point guarantee. All recorded sufficient statistics match exactly. GC therefore inherits the accuracy entries for C in this cohort.
+
+The continuous comparator starts with grid SOMP followed by exact ridge-profiled residual differentiation, joint damped off-grid updates and residual acceptance. It omits SDDE-specific interpolation, spatial denoising and the robust fallback, so this is an end-to-end estimator comparison rather than an equal-compute isolated optimizer comparison. Twelve development configurations (path budget, Doppler window and iteration count; fixed damping) use 256 paired realizations across four conditions, with distinct seed ranges. The selected comparator uses 20 paths, a 0.102 cycles/epoch-gap limit, four refinement steps and damping 0.01 (development NMSE $-31.15$ dB). The grid and RKHS tuned baselines use the previously fixed development choices; covariance LMMSE uses 512 separate development realizations per speed. All configurations are restricted to the tested grid and model. A small numerical eigenvalue audit of the three separable covariance archives found Hermitian matrices with negligible negative eigenvalues from complex64 rounding.
+
+\begin{table*}[t]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Final disjoint test cohort: pooled true-channel NMSE (dB), 756 paired realizations per condition. C and GC are bitwise identical in this run.}
+\label{tab:finalnmse}
+\begin{tabular}{rr|rrrrrrr}
+\toprule
+km/h & $E_b/N_0$ & C=GC & RKHS-L & RKHS-L tuned & Grid SOMP tuned & Off-grid & LS & LMMSE\\
+\midrule
+3 & 5 & -30.02 & -28.52 & -28.69 & -28.05 & -29.76 & -18.13 & -24.83\\
+3 & 15 & -37.35 & -35.67 & -36.06 & -34.99 & -36.94 & -27.64 & -32.28\\
+30 & 5 & -28.71 & -28.16 & -28.33 & -25.38 & -28.24 & -17.99 & -23.31\\
+30 & 15 & -34.32 & -35.26 & -35.62 & -30.32 & -33.26 & -27.31 & -29.97\\
+60 & 5 & -28.29 & -27.49 & -27.63 & -25.74 & -28.15 & -17.85 & -23.40\\
+60 & 15 & -32.01 & -31.99 & -32.16 & -29.89 & -31.90 & -26.54 & -28.44\\
+\bottomrule
+\end{tabular}
+\end{table*}
+\begin{table*}[t]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Final paired gains of C/GC (dB, nominal 95\% batch-bootstrap intervals) and decoded BLER (percent). Positive NMSE gain favors C/GC; lower BLER is better.}
+\label{tab:finalci}
+\begin{tabular}{rr|ll|rrr}
+\toprule
+km/h & $E_b/N_0$ & vs. RKHS-L tuned & vs. off-grid & C=GC & RKHS-L tuned & Off-grid\\
+\midrule
+3 & 5 & +1.33 [+0.99,+1.58] & +0.26 [+0.08,+0.47] & 6.272 & 6.448 & 6.272\\
+3 & 15 & +1.29 [+0.74,+1.77] & +0.41 [-0.29,+1.16] & 0.320 & 0.309 & 0.408\\
+30 & 5 & +0.39 [+0.07,+0.66] & +0.47 [+0.10,+0.94] & 7.749 & 7.595 & 7.804\\
+30 & 15 & -1.31 [-2.45,-0.33] & +1.06 [+0.32,+1.65] & 0.496 & 0.331 & 0.728\\
+60 & 5 & +0.66 [+0.53,+0.80] & +0.14 [+0.06,+0.22] & 8.444 & 8.466 & 8.510\\
+60 & 15 & -0.15 [-0.81,+0.51] & +0.11 [-0.81,+0.89] & 0.209 & 0.198 & 0.353\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Tables~\ref{tab:finalnmse}--\ref{tab:finalci} and Fig.~\ref{fig:finalgain} show that C/GC improves on the tested LS, separable LMMSE and tuned grid pursuit in all six NMSE point estimates. The exact off-grid comparator is close: C/GC gains 0.11--1.06 dB, with four of six nominal batch intervals above zero. Tuned RKHS-L leads at 30 and 60 km/h/15 dB, with a 1.31 dB advantage at 30 km/h/15 dB (interval excluding zero); C/GC leads in four of six point estimates. C/GC has lower BLER than off-grid in five cases and ties one, but its BLER is higher than tuned RKHS-L in four cases. The two metrics therefore do not establish universal superiority. The supplementary table contains BER, coded goodput proxy and seven-group sensitivity intervals; all 48 rows and batch/group bootstrap intervals were independently recalculated from archived sufficient statistics. These analyses are exploratory, unadjusted for multiplicity.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/final_paired_gains.pdf}
+\caption{Final paired NMSE gains of C/GC over tuned RKHS-L and off-grid SOMP. Markers are point estimates; bars are nominal 95\% paired batch-bootstrap intervals. Positive gains favor C/GC.}
+\label{fig:finalgain}
+\end{figure}
+
+\subsection{Independent Warm, Cold and Board-Energy Profiling}
+The selected GC candidate was profiled in 24 separate-process L4 rounds (four methods, two batch sizes, three repeats). Each round uses 16 matched grids at 60 km/h/15 dB, five warmups and at least 100 timed calls over at least 10 s, with synchronization. The GPU context is initialized before estimator construction. Cold first call includes graph capture, but excludes separately timed construction; warm timing excludes channel generation and decoding. GPU board draw is sampled during warm calls and integrated by the trapezoidal rule over the sampled time interval; all rounds achieve 98.4--99.9\% time coverage. The 4884 calls are timing repeats, not independent channels. This is GPU board energy (not CPU, memory-system or end-to-end radio power). Allocated-memory peaks include estimator/workload allocations on the isolated process, not device capacity.
+
+\begin{table*}[t]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Final isolated L4 profiling: median of three round statistics. Warm host latency per batch, construction and cold first call in ms; allocated peak in MiB; sampled board energy in J/realization.}
+\label{tab:finalprofile}
+\begin{tabular}{rl|rrrrrrr}
+\toprule
+B & Method & p50 & p95 & p99 & Construct & Cold & Peak MiB & J/real.\\
+\midrule
+1 & SDDE-C & 75.53 & 78.79 & 80.72 & 191.27 & 183.02 & 70.77 & 2.651\\
+1 & SDDE-GC & 29.80 & 33.09 & 34.50 & 191.17 & 344.14 & 74.76 & 1.081\\
+1 & RKHS-L & 32.14 & 32.81 & 33.73 & 44.60 & 40.40 & 252.71 & 2.254\\
+1 & RKHS-L tuned & 44.77 & 45.88 & 46.25 & 44.17 & 53.42 & 252.71 & 3.181\\
+4 & SDDE-C & 76.60 & 81.41 & 83.01 & 190.57 & 189.14 & 247.50 & 0.786\\
+4 & SDDE-GC & 33.16 & 36.42 & 37.55 & 195.58 & 354.15 & 243.49 & 0.412\\
+4 & RKHS-L & 323.83 & 324.01 & 324.15 & 42.78 & 329.20 & 830.49 & 5.797\\
+4 & RKHS-L tuned & 463.51 & 463.69 & 463.78 & 42.58 & 470.21 & 830.49 & 8.325\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:finalprofile} and Fig.~\ref{fig:finalprofile} report 29.80 ms for GC at B=1 vs. 32.14 ms for default RKHS-L (1.08 times warm median speed), with 70.4\% lower peak allocated memory and 52.0\% lower sampled board energy per realization. However, default RKHS-L has lower p95 and p99 latency, and GC has much larger construction and cold first-call latency. Against tuned RKHS-L, GC is 1.50 times faster at B=1. At B=4, GC achieves 33.16 vs. 323.83 ms for default RKHS-L (9.77-fold median batch throughput ratio), with 70.7\% lower memory and 92.9\% lower board energy. Against tuned RKHS-L, B=4 speed ratio is 13.98. These are ratios of median-of-round quantiles, not per-call paired confidence bounds, and no claim is made for all hardware or load. The 29.80 ms warm single-realization result still exceeds a 1 ms reference slot duration by nearly 30 times; it is not a deadline demonstration.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=0.99\textwidth]{figures/final_profile.pdf}
+\caption{Final isolated L4 profile: warm batch latency, peak allocated memory and sampled board energy per realization. Each marker is the median of three round-level statistics; lines connect only the two measured batch sizes.}
+\label{fig:finalprofile}
+\end{figure*}
+
+\subsection{Guarded Fallback and Calibration Follow-up}
+The gate repair G is tested separately from GC. A stream-local anomaly flag uses observed pilot second differences. Let $u_i=|z_i-(z_{i-1}+z_{i+1})/2|^2$ and $s_i=\max(\operatorname{median}_i(u_i)/\log 2,1.5v_i,10^{-12})$. With pilot LS noise variance $v_i$, flag a stream if the fraction with $u_i>16s_i$ is at least 0.005. The median is computed along frequency and the fraction over epochs, antennas and frequency. Flagged finite outputs bypass the fallback; otherwise the original gate is used. Nonfinite outputs may still trigger fallback. Nine threshold pairs were compared on 192 development batches (four mobility/noise settings, six impairment types), all meeting the nominal 0.1 dB clean development tolerance; pooled corrupt NMSE selected the pair above. This is a nonlearned filter with development-selected thresholds.
+
+The disjoint final test uses 32 four-realization batches per condition, four mobility/noise settings and six impairment variants (768 batches; 3072 condition instances, 512 underlying clean realizations reused across variants). The calibration-only extension G-cal uses a variance floor $0.005N_0$ and bounded scale factors by observed noise and anomaly flag, fitted on 384 separate development batches. The negative log-likelihood (NLL) is $\log(\pi v)+|\hat h-h|^2/v$, averaged across channel elements. G-cal retains G channel estimates; test truth never fits scales. Neither G nor G-cal is merged into the GC performance numbers.
+
+\begin{table*}[t]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Final severe pilot corruption tests: gain (positive favors G) with paired batch-bootstrap intervals, and BLER (\%). 128 realizations per condition.}
+\label{tab:finalrob}
+\begin{tabular}{rrl|l|rrrr}
+\toprule
+km/h & $E_b/N_0$ & Impairment & G gain (dB) & C & No fallback & G & G-cal\\
+\midrule
+3 & 5 & 5\% impulse & +4.55 [+4.51,+4.59] & 53.84 & 24.48 & 24.48 & 21.35\\
+3 & 5 & Pilot burst & +4.16 [+4.14,+4.19] & 71.48 & 58.66 & 58.66 & 65.49\\
+3 & 15 & 5\% impulse & +4.41 [+4.24,+4.55] & 3.97 & 0.98 & 1.04 & 1.17\\
+3 & 15 & Pilot burst & +4.21 [+4.15,+4.25] & 10.74 & 4.30 & 4.30 & 6.77\\
+60 & 5 & 5\% impulse & +4.39 [+4.34,+4.44] & 48.83 & 24.54 & 24.54 & 22.79\\
+60 & 5 & Pilot burst & +4.12 [+4.09,+4.15] & 69.73 & 55.21 & 55.21 & 63.87\\
+60 & 15 & 5\% impulse & +4.02 [+3.84,+4.20] & 4.75 & 1.82 & 1.82 & 1.95\\
+60 & 15 & Pilot burst & +4.08 [+3.98,+4.17] & 10.35 & 5.73 & 5.73 & 7.16\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Across all four clean settings, G exactly matches C's recorded NMSE and BLER statistics in 128 batches (nominal paired NMSE intervals $[0,0]$ dB). Removing fallback everywhere, in contrast, worsens clean NMSE by 0.16 and 0.07 dB at 3 and 60 km/h/15 dB. G improves NMSE by 4.02--4.55 dB under 5\% impulses and 4.08--4.21 dB under burst corruption (Table~\ref{tab:finalrob}); the nominal gain intervals exclude zero. It does not change measured NMSE for 1\% impulses, pilot phase or array-pilot mismatch in this cohort. Severe residual BLER remains high, notably 55--59\% for bursts at 5 dB. G-cal improves NLL in 16 of 24 conditions but worsens it in the eight clean/mild-impulse settings, increases clean BLER in every setting, and increases burst BLER in all four settings. For example, at 3 km/h/15 dB clean BLER rises from 0 to 0.586\%. Calibration thus fails as a general receiver improvement and is not adopted. The guarded receiver remains a separate tested robustness variant, not an asserted improvement to the accelerated nominal receiver.
+
+The final reduction verified 16 source hashes, 27 manifest fingerprints, 1902 unique test input fingerprints, all 192 accuracy/reliability rows, 48 continuous-baseline development records and all 24 raw timing/power rounds. The selected off-grid and guard options, variance scales, group sensitivity intervals and goodput proxy were independently reproduced. This is an independent analysis of saved records rather than a second GPU execution. The synthetic path-truth experiment was also repeated on a different CPU PyTorch version; all 27 rows agree within $5.1\times10^{-5}$ dB NMSE and exactly in recall. No new independent satellite capture is implied.

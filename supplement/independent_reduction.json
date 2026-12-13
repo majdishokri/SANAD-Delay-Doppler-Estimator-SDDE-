@@ -1,0 +1,349 @@
+{
+  "scope": "complete fresh registered GPU validation only; no satellite independence or real-time guarantee",
+  "accuracy": {
+    "verified_batches": 1134,
+    "conditions": 6,
+    "full_gc_strict_parity": true,
+    "all_48_rows_recomputed": true
+  },
+  "robustness": {
+    "verified_batches": 768,
+    "clean_noninferiority_nominal_0p1_db_all": true,
+    "calibrated_nll_improved_count": 16,
+    "clean": [
+      {
+        "condition": [
+          3,
+          5
+        ],
+        "gain_ci": [
+          0.0,
+          0.0
+        ],
+        "bler_difference_ci": [
+          0.005208333333333329,
+          0.017578125
+        ]
+      },
+      {
+        "condition": [
+          3,
+          15
+        ],
+        "gain_ci": [
+          0.0,
+          0.0
+        ],
+        "bler_difference_ci": [
+          0.0,
+          0.013671875
+        ]
+      },
+      {
+        "condition": [
+          60,
+          5
+        ],
+        "gain_ci": [
+          0.0,
+          0.0
+        ],
+        "bler_difference_ci": [
+          0.001953125,
+          0.01171875
+        ]
+      },
+      {
+        "condition": [
+          60,
+          15
+        ],
+        "gain_ci": [
+          0.0,
+          0.0
+        ],
+        "bler_difference_ci": [
+          0.001953125,
+          0.013671875
+        ]
+      }
+    ],
+    "corrupt": [
+      {
+        "condition": [
+          3,
+          5,
+          "impulse1"
+        ],
+        "gain_db": 0.0,
+        "bler_delta": 0.008463541666666671
+      },
+      {
+        "condition": [
+          3,
+          5,
+          "impulse5"
+        ],
+        "gain_db": -4.54971172491301,
+        "bler_delta": -0.32486979166666674
+      },
+      {
+        "condition": [
+          3,
+          5,
+          "pilot_burst"
+        ],
+        "gain_db": -4.162883904522501,
+        "bler_delta": -0.05989583333333337
+      },
+      {
+        "condition": [
+          3,
+          5,
+          "pilot_phase"
+        ],
+        "gain_db": 0.0,
+        "bler_delta": -0.016927083333333343
+      },
+      {
+        "condition": [
+          3,
+          5,
+          "pilot_array_mismatch"
+        ],
+        "gain_db": 0.0,
+        "bler_delta": -0.00390625
+      },
+      {
+        "condition": [
+          3,
+          15,
+          "impulse1"
+        ],
+        "gain_db": 0.0,
+        "bler_delta": 0.00390625
+      },
+      {
+        "condition": [
+          3,
+          15,
+          "impulse5"
+        ],
+        "gain_db": -4.406782672657471,
+        "bler_delta": -0.027994791666666664
+      },
+      {
+        "condition": [
+          3,
+          15,
+          "pilot_burst"
+        ],
+        "gain_db": -4.206078057661179,
+        "bler_delta": -0.03971354166666667
+      },
+      {
+        "condition": [
+          3,
+          15,
+          "pilot_phase"
+        ],
+        "gain_db": 0.0,
+        "bler_delta": -0.07291666666666666
+      },
+      {
+        "condition": [
+          3,
+          15,
+          "pilot_array_mismatch"
+        ],
+        "gain_db": 0.0,
+        "bler_delta": -0.013671875
+      },
+      {
+        "condition": [
+          60,
+          5,
+          "impulse1"
+        ],
+        "gain_db": 0.0,
+        "bler_delta": 0.005208333333333329
+      },
+      {
+        "condition": [
+          60,
+          5,
+          "impulse5"
+        ],
+        "gain_db": -4.389432883186791,
+        "bler_delta": -0.26041666666666663
+      },
+      {
+        "condition": [
+          60,
+          5,
+          "pilot_burst"
+        ],
+        "gain_db": -4.118921058272307,
+        "bler_delta": -0.05859375
+      },
+      {
+        "condition": [
+          60,
+          5,
+          "pilot_phase"
+        ],
+        "gain_db": 0.0,
+        "bler_delta": -0.014322916666666685
+      },
+      {
+        "condition": [
+          60,
+          5,
+          "pilot_array_mismatch"
+        ],
+        "gain_db": 0.0,
+        "bler_delta": -0.006510416666666671
+      },
+      {
+        "condition": [
+          60,
+          15,
+          "impulse1"
+        ],
+        "gain_db": 0.0,
+        "bler_delta": 0.004557291666666667
+      },
+      {
+        "condition": [
+          60,
+          15,
+          "impulse5"
+        ],
+        "gain_db": -4.023152094557058,
+        "bler_delta": -0.027994791666666664
+      },
+      {
+        "condition": [
+          60,
+          15,
+          "pilot_burst"
+        ],
+        "gain_db": -4.077903832750128,
+        "bler_delta": -0.03190104166666667
+      },
+      {
+        "condition": [
+          60,
+          15,
+          "pilot_phase"
+        ],
+        "gain_db": 0.0,
+        "bler_delta": -0.07552083333333334
+      },
+      {
+        "condition": [
+          60,
+          15,
+          "pilot_array_mismatch"
+        ],
+        "gain_db": 0.0,
+        "bler_delta": -0.012369791666666664
+      }
+    ],
+    "guard_selection_status": "candidate selected"
+  },
+  "profile": {
+    "verified_rounds": 24,
+    "rows": [
+      {
+        "batch": 1,
+        "method": "corrected",
+        "p50_ms": 75.5330160000085,
+        "p95_ms": 78.79342960013673,
+        "p99_ms": 80.72399084085191,
+        "cold_first_call_ms": 183.01977800001623,
+        "construction_ms": 191.2716399983765,
+        "peak_allocated_mib": 70.7744140625,
+        "board_j_per_realization": 2.651420579046068
+      },
+      {
+        "batch": 1,
+        "method": "gc",
+        "p50_ms": 29.80260799995449,
+        "p95_ms": 33.090152999648126,
+        "p99_ms": 34.503642459494586,
+        "cold_first_call_ms": 344.1389979998348,
+        "construction_ms": 191.16656400001375,
+        "peak_allocated_mib": 74.7646484375,
+        "board_j_per_realization": 1.0814378115457912
+      },
+      {
+        "batch": 1,
+        "method": "rkhs_lin",
+        "p50_ms": 32.13818000040192,
+        "p95_ms": 32.81096350019652,
+        "p99_ms": 33.72563340089982,
+        "cold_first_call_ms": 40.39769999872078,
+        "construction_ms": 44.60421100156964,
+        "peak_allocated_mib": 252.705078125,
+        "board_j_per_realization": 2.253561451238332
+      },
+      {
+        "batch": 1,
+        "method": "rkhs_lin_tuned",
+        "p50_ms": 44.774859999961336,
+        "p95_ms": 45.878414700382564,
+        "p99_ms": 46.25021911946533,
+        "cold_first_call_ms": 53.42095100058941,
+        "construction_ms": 44.16968000077759,
+        "peak_allocated_mib": 252.705078125,
+        "board_j_per_realization": 3.1810908611680886
+      },
+      {
+        "batch": 4,
+        "method": "corrected",
+        "p50_ms": 76.59769949987094,
+        "p95_ms": 81.40893050040177,
+        "p99_ms": 83.01187709930673,
+        "cold_first_call_ms": 189.13979799981462,
+        "construction_ms": 190.572350000366,
+        "peak_allocated_mib": 247.49755859375,
+        "board_j_per_realization": 0.786458570043583
+      },
+      {
+        "batch": 4,
+        "method": "gc",
+        "p50_ms": 33.15767300045991,
+        "p95_ms": 36.422039701210444,
+        "p99_ms": 37.54690800087701,
+        "cold_first_call_ms": 354.14745999878505,
+        "construction_ms": 195.57510100094078,
+        "peak_allocated_mib": 243.48876953125,
+        "board_j_per_realization": 0.4123737697921266
+      },
+      {
+        "batch": 4,
+        "method": "rkhs_lin",
+        "p50_ms": 323.8293340000382,
+        "p95_ms": 324.00812849964495,
+        "p99_ms": 324.147328281324,
+        "cold_first_call_ms": 329.20012900103757,
+        "construction_ms": 42.77689000082319,
+        "peak_allocated_mib": 830.490234375,
+        "board_j_per_realization": 5.796691232441799
+      },
+      {
+        "batch": 4,
+        "method": "rkhs_lin_tuned",
+        "p50_ms": 463.50825099943904,
+        "p95_ms": 463.691700151594,
+        "p99_ms": 463.7763276307305,
+        "cold_first_call_ms": 470.21027200025856,
+        "construction_ms": 42.57690099984757,
+        "peak_allocated_mib": 830.490234375,
+        "board_j_per_realization": 8.324859470920256
+      }
+    ]
+  },
+  "complete_evidence": true
+}

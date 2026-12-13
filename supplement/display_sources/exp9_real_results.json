@@ -1,0 +1,417 @@
+{
+  "run_status": "complete",
+  "source": "https://rnl-data.ae.utexas.edu/datastore/supplementaryMaterial/qin-starlink-pilots/",
+  "raw_capture_sha256": "e3d32aa07944bed69762db4a968c4ea1e045abc9c0a9e8dd65659ef2c8bcaf2f",
+  "frozen_sdde_sha256": "2c810580103a21fae81a19d42b1529f73535602add803969c70ce33ba5423920",
+  "rkhs_sha256": "4e05c0f9c092f3cda3f611948f3a8a6def8b7c345b64b64b5774bb58c97712f7",
+  "rkhs_benchmark_commit": "8d6fcf56f93aeaf06d50eac1eb84d8932e4d8d3a",
+  "rkhs_estimator_commit": "9c419f3d9dd9827229c9da499f920d9b3dbf4a30",
+  "script_sha256": "a61d9ffd5491799a17b32c38ab095886abfcd02495a29e982b5f79fbc176e37e",
+  "torch": "2.11.0+cu128",
+  "sionna": "2.1.0",
+  "device": "cuda:0",
+  "smoke_only": false,
+  "data_types": {
+    "raw": "raw IQ SISO, known pilots only",
+    "decoded": "already equalized soft symbols; residual prediction, not channel NMSE",
+    "rocket": "single-carrier tone recording, Doppler only"
+  },
+  "tests": {
+    "raw_sss_frequency_holdout": {
+      "windows": 6,
+      "unique_source_frames": 7,
+      "heldout_observations": 10704,
+      "heldout_prediction_error_db": {
+        "SDDE_core": -14.277535606541596,
+        "RKHS_avg": -11.469578330905602,
+        "RKHS_lin": -13.976075739946088,
+        "LS_linear": -13.018043977162318,
+        "LS_avg": -11.34712323856233,
+        "LS_flat": -8.78841612811818,
+        "LMMSE_fixed_DFT": -13.608745007015939
+      },
+      "gain_sdde_vs_dB": {
+        "RKHS_avg": 2.807957275635994,
+        "RKHS_lin": 0.3014598665955077,
+        "LS_linear": 1.2594916293792782,
+        "LS_avg": 2.9304123679792653,
+        "LS_flat": 5.489119478423415,
+        "LMMSE_fixed_DFT": 0.6687905995256571
+      },
+      "checkpoint": "metrics_raw_sss_frequency_holdout_full.npz",
+      "paired_block_ci95_dB": {}
+    },
+    "raw_edge_midpoint_holdout": {
+      "windows": 1400,
+      "unique_source_frames": 7,
+      "heldout_observations": 11200,
+      "heldout_prediction_error_db": {
+        "SDDE_core": -12.118282749108909,
+        "RKHS_avg": -5.303801066043082e-15,
+        "RKHS_lin": -5.303801066043082e-15,
+        "RKHS_lin_lambda1_sensitivity": -10.8582698868946,
+        "RKHS_avg_lambda1_sensitivity": -10.8582698857245,
+        "LS_linear": -11.857022221683575,
+        "LS_avg": -11.857022221683575,
+        "LS_flat": -12.626801330820799,
+        "LMMSE_fixed_DFT": -11.395519639886453,
+        "public_SSS_hold_extra_pilots": 3.0345253457969217
+      },
+      "gain_sdde_vs_dB": {
+        "RKHS_avg": 12.118282749108904,
+        "RKHS_lin": 12.118282749108904,
+        "RKHS_lin_lambda1_sensitivity": 1.2600128622143085,
+        "RKHS_avg_lambda1_sensitivity": 1.260012863384409,
+        "LS_linear": 0.2612605274253337,
+        "LS_avg": 0.2612605274253337,
+        "LS_flat": -0.5085185817118898,
+        "LMMSE_fixed_DFT": 0.7227631092224556,
+        "public_SSS_hold_extra_pilots": 15.152808094905831
+      },
+      "checkpoint": "metrics_raw_edge_midpoint_holdout_full.npz",
+      "paired_block_ci95_dB": {}
+    },
+    "processed_sss_residual_holdout": {
+      "windows": 400,
+      "unique_source_frames": 800,
+      "heldout_observations": 713600,
+      "heldout_prediction_error_db": {
+        "SDDE_core": -13.951605401981402,
+        "RKHS_avg": -14.145419580920443,
+        "RKHS_lin": -14.183229116497424,
+        "RKHS_avg_dev_tuned": -14.145419580920443,
+        "RKHS_lin_dev_tuned": -14.183229116497424,
+        "LS_linear": -12.33904144280097,
+        "LS_avg": -13.129162369541028,
+        "LS_flat": -13.43884648382608,
+        "LMMSE_fixed_DFT": -12.872094112505984,
+        "LMMSE_empirical_affine": -11.835954020312139,
+        "public_receiver_identity": -13.126443821737212
+      },
+      "gain_sdde_vs_dB": {
+        "RKHS_avg": -0.19381417893904107,
+        "RKHS_lin": -0.23162371451602226,
+        "RKHS_avg_dev_tuned": -0.19381417893904107,
+        "RKHS_lin_dev_tuned": -0.23162371451602226,
+        "LS_linear": 1.6125639591804326,
+        "LS_avg": 0.8224430324403738,
+        "LS_flat": 0.5127589181553223,
+        "LMMSE_fixed_DFT": 1.079511289475418,
+        "LMMSE_empirical_affine": 2.115651381669263,
+        "public_receiver_identity": 0.8251615802441901
+      },
+      "checkpoint": "metrics_processed_sss_residual_holdout_full.npz",
+      "paired_block_ci95_dB": {
+        "RKHS_avg": [
+          -0.24040173090041947,
+          -0.13766678094922064
+        ],
+        "RKHS_lin": [
+          -0.25832208135913165,
+          -0.20576199812694387
+        ],
+        "RKHS_avg_dev_tuned": [
+          -0.24040173090041947,
+          -0.13766678094922064
+        ],
+        "RKHS_lin_dev_tuned": [
+          -0.25832208135913165,
+          -0.20576199812694387
+        ],
+        "LS_linear": [
+          1.586171851305419,
+          1.6346992221109051
+        ],
+        "LS_avg": [
+          0.7929855616972245,
+          0.8605826017168304
+        ],
+        "LS_flat": [
+          0.35807918781648856,
+          0.6869035496586255
+        ],
+        "LMMSE_fixed_DFT": [
+          1.052548718722237,
+          1.1035578496827738
+        ],
+        "LMMSE_empirical_affine": [
+          1.980573847027282,
+          2.3051873727929033
+        ],
+        "public_receiver_identity": [
+          0.514173677929435,
+          1.2250038329990915
+        ]
+      },
+      "bootstrap_blocks": 40
+    },
+    "processed_edge_residual_holdout": {
+      "windows": 160000,
+      "unique_source_frames": 800,
+      "heldout_observations": 1280000,
+      "heldout_prediction_error_db": {
+        "SDDE_core": -11.903450992522762,
+        "RKHS_avg": 0.0,
+        "RKHS_lin": 0.0,
+        "RKHS_avg_dev_tuned": -11.410521344112288,
+        "RKHS_lin_dev_tuned": -11.410521343964696,
+        "LS_linear": -11.604192686514347,
+        "LS_avg": -11.604192686514347,
+        "LS_flat": -12.46999265061657,
+        "LMMSE_fixed_DFT": -11.130740391958607,
+        "LMMSE_empirical_affine": -12.540305995060221,
+        "public_receiver_identity": -7.815546907039178
+      },
+      "gain_sdde_vs_dB": {
+        "RKHS_avg": 11.903450992522762,
+        "RKHS_lin": 11.903450992522762,
+        "RKHS_avg_dev_tuned": 0.49292964841047393,
+        "RKHS_lin_dev_tuned": 0.4929296485580661,
+        "LS_linear": 0.2992583060084151,
+        "LS_avg": 0.2992583060084151,
+        "LS_flat": -0.5665416580938079,
+        "LMMSE_fixed_DFT": 0.7727106005641549,
+        "LMMSE_empirical_affine": -0.6368550025374589,
+        "public_receiver_identity": 4.087904085483584
+      },
+      "checkpoint": "metrics_processed_edge_residual_holdout_full.npz",
+      "paired_block_ci95_dB": {
+        "RKHS_avg": [
+          11.777129357296445,
+          12.037994865191001
+        ],
+        "RKHS_lin": [
+          11.777129357296445,
+          12.037994865191001
+        ],
+        "RKHS_avg_dev_tuned": [
+          0.45442522917500366,
+          0.5325331898655454
+        ],
+        "RKHS_lin_dev_tuned": [
+          0.45442522926072115,
+          0.5325331897863865
+        ],
+        "LS_linear": [
+          0.2612828901013232,
+          0.34074060865675593
+        ],
+        "LS_avg": [
+          0.2612828901013232,
+          0.34074060865675593
+        ],
+        "LS_flat": [
+          -0.6062949132587233,
+          -0.5256716186715995
+        ],
+        "LMMSE_fixed_DFT": [
+          0.7155814026088955,
+          0.8300541242525773
+        ],
+        "LMMSE_empirical_affine": [
+          -0.6997189573002524,
+          -0.5551693237288678
+        ],
+        "public_receiver_identity": [
+          3.593071267682797,
+          4.560921551927199
+        ]
+      },
+      "bootstrap_blocks": 40
+    }
+  },
+  "limitations": [
+    "Not true channel NMSE: held-out known-pilot prediction error includes measurement/synchronization error.",
+    "No BLER, BER or commercial modem throughput from unknown transmitted payloads.",
+    "Starlink production receiver is proprietary; SSS-hold and no-additional-correction are public-reference processing baselines only.",
+    "The full SDDE receiver is not exercised; frozen optimized DelayDopplerCore, adapted to real SISO geometry.",
+    "Raw and processed datasets are related; they are not independent field replications. All decoded frames come from one pass.",
+    "Both pilot endpoints are available: offline interpolation, not causal forecasting. Wideband SSS scores are frequency holdout, not inter-frame Doppler prediction.",
+    "No artificial samples, noise, pilot labels or speed scaling; published pilot replicas are deterministic known transmitted symbols."
+  ],
+  "rocket": {
+    "source": "https://uuki.kapsi.fi/dl/iso-joonappi/data.wav",
+    "sha256": "26f80c5ef1b1f7eee5af4ce464e16ec01e4bedb84136cdb08bb210a06d29da62",
+    "samples": 853811,
+    "sampling_hz": 48000,
+    "carrier_hz": 869500000.0,
+    "results": [
+      {
+        "stft_window_ms": 20.0,
+        "baseline_hz": 2254.39453125,
+        "peak_tone_hz": 1239.2578125,
+        "event_seconds": 4.295,
+        "doppler_magnitude_hz": 1015.13671875,
+        "radial_speed_m_s": 350.0061323980646,
+        "radial_speed_kmh": 1260.0220766330326,
+        "mach_equivalent_at_0C": 1.0564628203986255,
+        "mach_equivalent_at_20C": 1.0198313881062488
+      },
+      {
+        "stft_window_ms": 50.0,
+        "baseline_hz": 2254.39453125,
+        "peak_tone_hz": 1252.44140625,
+        "event_seconds": 4.29,
+        "doppler_magnitude_hz": 1001.953125,
+        "radial_speed_m_s": 345.4605982110768,
+        "radial_speed_kmh": 1243.6581535598764,
+        "mach_equivalent_at_0C": 1.0427425240298123,
+        "mach_equivalent_at_20C": 1.0065868246243497
+      },
+      {
+        "stft_window_ms": 100.0,
+        "baseline_hz": 2254.39453125,
+        "peak_tone_hz": 1261.23046875,
+        "event_seconds": 4.285,
+        "doppler_magnitude_hz": 993.1640625,
+        "radial_speed_m_s": 342.4302420864182,
+        "radial_speed_kmh": 1232.7488715111056,
+        "mach_equivalent_at_0C": 1.0335956597839366,
+        "mach_equivalent_at_20C": 0.9977571156364168
+      }
+    ],
+    "SDDE_LS_LMMSE_RKHS": "not applicable: single tone, no measured OFDM grid or pilot truth",
+    "interpretation": "Approximate radial Doppler-derived speed; audio tone and RF oscillator assumptions, no independent speed or temperature telemetry; not a Mach 2\u20135 benchmark."
+  },
+  "leo": {
+    "source": "https://satchecker.cps.iau.org/tools/get-tle-data/?id=59784&id_type=catalog&start_date_jd=2460696.5&end_date_jd=2460698.5",
+    "norad_catalog_id": 59784,
+    "satellite": "STARLINK-31848",
+    "tle_epoch_utc": "2025-01-21T08:49:25Z",
+    "tle": [
+      "1 59784U 24093C   25021.36766096 -.00001204  00000+0 -21569-4 0  9999",
+      "2 59784  43.0045  22.0214 0001524 292.7569  67.3127 15.40698720 39587"
+    ],
+    "mean_motion_rev_day": 15.4069872,
+    "approx_mean_orbital_speed_m_s": 7643.762908278544,
+    "approx_mean_orbital_speed_kmh": 27517.54646980276,
+    "interpretation": "Kepler circular-orbit approximation to historical mean motion, not an onboard measured velocity; velocity relative to observer differs. Mach number does not apply in vacuum.",
+    "measured_fractional_doppler_beta_min": 1.3867870848259411e-05,
+    "measured_fractional_doppler_beta_max": 1.5231709024150873e-05,
+    "inferred_radial_speed_m_s_range": [
+      4157.483088826234,
+      4566.351487890972
+    ],
+    "inferred_radial_speed_kmh_range": [
+      14966.939119774443,
+      16438.8653564075
+    ],
+    "capture_toa_seconds_range": [
+      3.0100443604770004,
+      10.615379462863
+    ],
+    "radial_speed_caveat": "Derived from measured fractional frequency shift; clock offsets may contribute; not independent speed truth."
+  },
+  "raw_capture": {
+    "complex_samples": 12500000,
+    "duration_s": 0.05,
+    "source_frames": 7,
+    "frame_ids": [
+      250,
+      251,
+      252,
+      253,
+      254,
+      255,
+      256
+    ],
+    "coarse_cfo_hz": [
+      -173213.1576982706,
+      -170948.82035923863,
+      -169808.9724980695,
+      -170860.91085312082,
+      -174062.22195786325,
+      -171408.6202855833,
+      -172859.9688618523
+    ],
+    "rf_center_hz": 12075117197.1668,
+    "edge_symbols_per_frame": 300,
+    "current_receiver_reference": "SSS least-squares held over frame, extra known SSS inputs; not exact implementation of proprietary Starlink receiver."
+  },
+  "decoded_capture": {
+    "source": "https://rnl-data.ae.utexas.edu/datastore/supplementaryMaterial/qin-starlink-pilots/exemplar-frames-data/decodedExemplarFrames_20251019T2214.mat",
+    "sha256": "86ca4b20970e79d4ab5b6612262b1dc0a1335f4e6e54bf8b381aedcc6054c77b",
+    "bytes": 5415856507,
+    "frames": 1009,
+    "development_frames": 209,
+    "heldout_frames": 800,
+    "development_frame_indices": [
+      0,
+      208
+    ],
+    "test_frame_indices": [
+      209,
+      1008
+    ],
+    "edge_symbols_per_frame": 300,
+    "sinr_db_range": [
+      9.425043859264306,
+      19.392245800716637
+    ],
+    "noise_proxy": "10^(-reported frame SINR/10) for normalized received soft symbols; shared by all methods.",
+    "reference": "Already receiver-equalized symbols. Unit-gain identity = no further correction; different prior information, not a production modem comparison.",
+    "source_capture": "STARLINK-31848, 2025-01-21, one satellite pass. No independent cross-pass replication."
+  },
+  "rkhs_development_tuning": {
+    "wide": {
+      "development_windows": 104,
+      "candidate_lambda_scales": [
+        0.5,
+        1.0,
+        5.0,
+        15.0,
+        58.3
+      ],
+      "selected": {
+        "RKHS_avg_dev_tuned": 58.3,
+        "RKHS_lin_dev_tuned": 58.3
+      },
+      "heldout_squared_errors": {
+        "RKHS_avg_dev_tuned": {
+          "0.5": 9639.768670377121,
+          "1.0": 9630.149363849918,
+          "5.0": 9606.256278021272,
+          "15.0": 7789.52223293351,
+          "58.3": 6810.279413938908
+        },
+        "RKHS_lin_dev_tuned": {
+          "0.5": 12495.832257147391,
+          "1.0": 12487.802818992857,
+          "5.0": 12439.132922786746,
+          "15.0": 8812.452763440406,
+          "58.3": 6791.611856957313
+        }
+      }
+    },
+    "edge": {
+      "development_windows": 4180,
+      "candidate_lambda_scales": [
+        0.5,
+        1.0,
+        5.0,
+        15.0,
+        58.3
+      ],
+      "selected": {
+        "RKHS_avg_dev_tuned": 5.0,
+        "RKHS_lin_dev_tuned": 5.0
+      },
+      "heldout_squared_errors": {
+        "RKHS_avg_dev_tuned": {
+          "0.5": 1946.425327595468,
+          "1.0": 1835.8729978943795,
+          "5.0": 1556.7550053775622,
+          "15.0": 18748.488870785266,
+          "58.3": 21884.451095193624
+        },
+        "RKHS_lin_dev_tuned": {
+          "0.5": 1946.425328479772,
+          "1.0": 1835.8729979058537,
+          "5.0": 1556.755005835209,
+          "15.0": 18748.48887074583,
+          "58.3": 21884.451095193624
+        }
+      }
+    }
+  }
+}

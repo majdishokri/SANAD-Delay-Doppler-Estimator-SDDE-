@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.aux
+*.log
+*.out
+outputs/
+evidence/extracted/
+evidence/publication_closure_evidence_gpu_3b9ff84e954b.zip
+evidence/*.tmp
+reproduced_*

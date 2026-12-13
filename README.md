@@ -29,7 +29,7 @@ See [full paired link results](supplement/full_coded_link.csv), [all eight profi
 - `validation/`: exact saved validation, profiling and independent reduction scripts.
 - `supplement/`: original final numerical results and display sources for all 16 tables.
 - `manuscript/`: final PDF, LaTeX and figures.
-- `evidence/`: byte-exact sealed L4 evidence, split into Git blobs for transfer.
+- `evidence/`: reconstruction utility; raw L4 evidence archive transfer pending. The final reduced numeric evidence is included.
 - `ORIGINAL_ARCHIVE_SHA256SUMS`: source archive manifest for provenance; references the larger prior bundle not redistributed here.
 - `SHA256SUMS`: checksums of the files in this release.
 
@@ -38,7 +38,8 @@ See [full paired link results](supplement/full_coded_link.csv), [all eight profi
 First verify repository bytes:
 ```bash
 sha256sum -c SHA256SUMS
-python evidence/reconstruct.py
+
+# Run python evidence/reconstruct.py once the raw archive parts are published.
 ```
 Extract the verified evidence ZIP. Use the extracted directory whose immediate children are `full_coded_link`, `offgrid_development`, `robustness` and `profile`:
 ```bash
